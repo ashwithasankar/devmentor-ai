@@ -1,0 +1,131 @@
+.navbar {
+  position: sticky;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 100;
+  border-radius: 0;
+  border-bottom: 1px solid hsl(var(--border) / 0.5);
+  background: rgba(8, 10, 18, 0.7);
+  height: 70px;
+  display: flex;
+  align-items: center;
+}
+
+.navbar-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 100%;
+}
+
+/* Logo */
+.navbar-logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: hsl(var(--foreground));
+}
+
+.logo-icon {
+  font-size: 24px;
+  color: hsl(var(--primary));
+}
+
+.logo-gradient {
+  background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--accent)) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Nav Links */
+.navbar-links {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  color: hsl(var(--muted));
+  padding: 8px 12px;
+  border-radius: 8px;
+  transition: all var(--transition-fast);
+}
+
+.nav-link:hover {
+  color: hsl(var(--foreground));
+  background-color: hsl(var(--secondary) / 0.5);
+}
+
+.nav-active {
+  color: hsl(var(--foreground));
+  background-color: hsl(var(--secondary));
+  font-weight: 600;
+}
+
+.nav-icon {
+  font-size: 16px;
+}
+
+/* Auth Actions */
+.navbar-auth {
+  display: flex;
+  align-items: center;
+}
+
+.navbar-auth-buttons {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.navbar-user-info {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.nav-profile-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 20px;
+  background-color: hsl(var(--secondary));
+  border: 1px solid hsl(var(--border));
+  transition: all var(--transition-fast);
+}
+
+.nav-profile-link:hover {
+  border-color: hsl(var(--primary) / 0.5);
+  background-color: hsl(var(--secondary) / 0.8);
+}
+
+.profile-avatar-icon {
+  font-size: 16px;
+  color: hsl(var(--primary));
+}
+
+.profile-name {
+  font-size: 13px;
+  font-weight: 600;
+  max-width: 120px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Responsiveness */
+@media (max-width: 768px) {
+  .navbar-links {
+    display: none; /* In subsequent features, we will build a mobile menu. This is the solid foundation. */
+  }
+}

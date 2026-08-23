@@ -1,0 +1,142 @@
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id                 String             @id @default(auto()) @map("_id") @db.ObjectId
+  email              String             @unique
+  passwordHash       String
+  name               String
+  role               String             @default("FREE") // "FREE" or "PRO"
+  languagePreference String             @default("en")   // "en", "ta", "hi"
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  enrollments        Enrollment[]
+  topicProgresses    TopicProgress[]
+  practiceAttempts   PracticeAttempt[]
+  projects           Project[]
+  chatSessions       ChatSession[]
+}
+
+model Course {
+  id          String       @id @default(auto()) @map("_id") @db.ObjectId
+  title       String       @unique
+  description String
+  difficulty  String       // "BEGINNER", "INTERMEDIATE", "ADVANCED"
+  topicCount  Int
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  modules     Module[]
+  enrollments Enrollment[]
+}
+
+model Module {
+  id       String   @id @default(auto()) @map("_id") @db.ObjectId
+  name     String
+  order    Int
+  courseId String   @db.ObjectId
+  course   Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  topics   Topic[]
+}
+
+model Topic {
+  id                String             @id @default(auto()) @map("_id") @db.ObjectId
+  name              String
+  order             Int
+  moduleId          String             @db.ObjectId
+  module            Module             @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  practiceQuestions PracticeQuestion[]
+  topicProgresses   TopicProgress[]
+  chatSessions      ChatSession[]
+}
+
+model Enrollment {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String   @db.ObjectId
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId  String   @db.ObjectId
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  progress  Float    @default(0.0) // Percentage completed (0 to 100)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, courseId])
+}
+
+model TopicProgress {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String   @db.ObjectId
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topicId   String   @db.ObjectId
+  topic     Topic    @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  status    String   @default("AVAILABLE") // "LOCKED", "AVAILABLE", "IN_PROGRESS", "COMPLETED"
+  learningCompleted Boolean @default(false)
+  completedAt       DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, topicId])
+}
+
+model PracticeQuestion {
+  id               String            @id @default(auto()) @map("_id") @db.ObjectId
+  topicId          String            @db.ObjectId
+  topic            Topic             @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  title            String
+  description      String
+  codeTemplate     String
+  solutionCode     String
+  testCases        Json              // Array of { input: string, expectedOutput: string }
+  difficulty       String            // "EASY", "MEDIUM", "HARD"
+  order            Int
+  practiceAttempts PracticeAttempt[]
+}
+
+model PracticeAttempt {
+  id            String           @id @default(auto()) @map("_id") @db.ObjectId
+  userId        String           @db.ObjectId
+  user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  questionId    String           @db.ObjectId
+  question      PracticeQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  codeSubmitted String
+  passed        Boolean
+  createdAt     DateTime         @default(now())
+}
+
+model Activity {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String   @db.ObjectId
+  type      String   // COURSE_STARTED, LESSON_COMPLETED, CHALLENGE_COMPLETED, PRACTICE_SUBMITTED, PROJECT_CREATED, MENTOR_INTERACTION
+  title     String
+  metadata  Json?
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model Project {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId      String   @db.ObjectId
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title       String
+  files       Json     // JSON representation of workspace files { "index.html": "...", "style.css": "...", "script.js": "..." }
+  livePreview String?  // Optional output field
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model ChatSession {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String   @db.ObjectId
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topicId   String   @db.ObjectId
+  topic     Topic    @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  messages  Json     // JSON array representing message history: [ { role: 'user', content: '...' }, { role: 'model', content: '...' } ]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

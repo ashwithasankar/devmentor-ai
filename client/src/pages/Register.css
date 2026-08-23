@@ -1,0 +1,64 @@
+.register-page {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: calc(100vh - 70px);
+  padding: 40px 20px;
+  position: relative;
+}
+
+.register-card-container {
+  width: 100%;
+  max-width: 480px;
+  z-index: 10;
+}
+
+.register-card {
+  padding: 40px;
+}
+
+.register-header {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+.register-header h2 {
+  font-size: 28px;
+  margin-bottom: 8px;
+}
+
+.register-header p {
+  font-size: 14px;
+  color: hsl(var(--muted));
+  line-height: 1.4;
+}
+
+.register-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.register-footer {
+  text-align: center;
+  margin-top: 24px;
+  font-size: 14px;
+  color: hsl(var(--muted));
+}
+
+.register-footer a {
+  color: hsl(var(--primary));
+  font-weight: 600;
+  transition: all var(--transition-fast);
+}
+
+.register-footer a:hover {
+  text-decoration: underline;
+  color: hsl(var(--primary) / 0.9);
+}
+
+@media (max-width: 480px) {
+  .register-card {
+    padding: 24px;
+  }
+}
