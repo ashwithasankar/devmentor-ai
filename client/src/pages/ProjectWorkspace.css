@@ -1,0 +1,989 @@
+/* ==================================================
+   PROJECT WORKSPACE
+================================================== */
+
+.project-workspace-shell {
+  padding: 32px 20px 64px;
+}
+
+
+/* ==================================================
+   BREADCRUMB
+================================================== */
+
+.project-workspace-breadcrumb {
+  max-width: 1200px;
+  margin: 0 auto 18px;
+
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+
+  gap: 8px;
+
+  color: hsl(var(--muted));
+
+  font-size: 0.86rem;
+}
+
+.project-workspace-breadcrumb button {
+  border: none;
+  padding: 0;
+
+  color: inherit;
+  background: transparent;
+
+  font: inherit;
+
+  cursor: pointer;
+
+  transition: color 0.2s ease;
+}
+
+.project-workspace-breadcrumb button:hover {
+  color: hsl(var(--primary));
+}
+
+.project-workspace-breadcrumb span[aria-current="page"] {
+  color: hsl(var(--foreground));
+}
+
+
+/* ==================================================
+   HEADER
+================================================== */
+
+.project-workspace-header {
+  max-width: 1200px;
+  margin: 0 auto 20px;
+
+  padding: 26px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 28px;
+}
+
+.project-workspace-header > div:first-child {
+  max-width: 650px;
+}
+
+.project-workspace-header > div:first-child > span {
+  display: inline-block;
+
+  margin-bottom: 8px;
+
+  color: hsl(var(--primary));
+
+  font-size: 0.75rem;
+  font-weight: 800;
+
+  letter-spacing: 0.12em;
+}
+
+.project-workspace-header h1 {
+  margin: 0 0 10px;
+
+  font-size: clamp(1.8rem, 4vw, 2.8rem);
+}
+
+.project-workspace-header p {
+  margin: 0;
+
+  color: hsl(var(--muted));
+
+  line-height: 1.7;
+}
+
+
+/* ==================================================
+   HEADER PROGRESS
+================================================== */
+
+.project-workspace-progress {
+  width: min(320px, 100%);
+}
+
+.project-workspace-progress-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 12px;
+
+  margin-bottom: 10px;
+}
+
+.project-workspace-progress-meta span {
+  color: hsl(var(--muted));
+
+  font-size: 0.85rem;
+}
+
+.project-workspace-progress-meta strong {
+  font-size: 1rem;
+
+  color: hsl(var(--foreground));
+}
+
+.project-workspace-progress-bar {
+  width: 100%;
+  height: 9px;
+
+  overflow: hidden;
+
+  border-radius: 999px;
+
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.project-workspace-progress-bar span {
+  display: block;
+
+  width: 0;
+  height: 100%;
+
+  border-radius: inherit;
+
+  background:
+    linear-gradient(
+      90deg,
+      hsl(var(--primary)),
+      hsl(var(--accent))
+    );
+}
+
+
+/* ==================================================
+   MAIN WORKSPACE LAYOUT
+================================================== */
+
+.project-workspace-layout {
+  max-width: 1200px;
+  margin: 0 auto;
+
+  display: grid;
+
+  grid-template-columns:
+    minmax(240px, 280px)
+    minmax(0, 1fr);
+
+  align-items: start;
+
+  gap: 20px;
+}
+
+
+/* ==================================================
+   MILESTONE SIDEBAR
+================================================== */
+
+.project-milestone-sidebar {
+  position: sticky;
+
+  top: 90px;
+
+  padding: 18px;
+}
+
+.project-milestone-sidebar-header {
+  padding: 4px 6px 16px;
+
+  border-bottom:
+    1px solid rgba(255, 255, 255, 0.08);
+
+  margin-bottom: 10px;
+}
+
+.project-milestone-sidebar-header span {
+  display: block;
+
+  margin-bottom: 5px;
+
+  color: hsl(var(--primary));
+
+  font-size: 0.7rem;
+  font-weight: 800;
+
+  letter-spacing: 0.12em;
+}
+
+.project-milestone-sidebar-header h2 {
+  margin: 0;
+
+  font-size: 1.2rem;
+}
+
+
+/* ==================================================
+   MILESTONE LIST
+================================================== */
+
+.project-milestone-list {
+  display: grid;
+
+  gap: 8px;
+}
+
+.project-milestone-item {
+  width: 100%;
+
+  display: flex;
+  align-items: center;
+
+  gap: 12px;
+
+  padding: 12px;
+
+  border:
+    1px solid transparent;
+
+  border-radius: 12px;
+
+  background: transparent;
+
+  color: hsl(var(--foreground));
+
+  text-align: left;
+
+  cursor: pointer;
+
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease,
+    background 0.2s ease;
+}
+
+.project-milestone-item:not(:disabled):hover {
+  transform: translateX(2px);
+
+  border-color:
+    rgba(255, 255, 255, 0.12);
+
+  background:
+    rgba(255, 255, 255, 0.04);
+}
+
+.project-milestone-item:disabled {
+  opacity: 0.5;
+
+  cursor: not-allowed;
+}
+
+
+/* ACTIVE */
+
+.project-milestone-item.active {
+  border-color:
+    hsla(var(--primary), 0.4);
+
+  background:
+    hsla(var(--primary), 0.1);
+}
+
+
+/* MILESTONE NUMBER */
+
+.project-milestone-order {
+  width: 34px;
+  height: 34px;
+
+  flex: 0 0 34px;
+
+  display: grid;
+  place-items: center;
+
+  border-radius: 50%;
+
+  background:
+    rgba(255, 255, 255, 0.08);
+
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.project-milestone-order svg {
+  font-size: 1rem;
+}
+
+
+/* COMPLETED */
+
+.project-milestone-item.status-completed
+.project-milestone-order {
+  color: #86efac;
+
+  background:
+    rgba(34, 197, 94, 0.14);
+}
+
+
+/* IN PROGRESS */
+
+.project-milestone-item.status-in_progress
+.project-milestone-order {
+  color: hsl(var(--primary));
+
+  background:
+    hsla(var(--primary), 0.16);
+}
+
+
+/* LOCKED */
+
+.project-milestone-item.status-locked
+.project-milestone-order {
+  color: hsl(var(--muted));
+
+  background:
+    rgba(255, 255, 255, 0.04);
+}
+
+
+/* MILESTONE COPY */
+
+.project-milestone-copy {
+  min-width: 0;
+
+  display: grid;
+
+  gap: 3px;
+}
+
+.project-milestone-copy strong {
+  overflow: hidden;
+
+  text-overflow: ellipsis;
+
+  white-space: nowrap;
+
+  font-size: 0.88rem;
+}
+
+.project-milestone-copy small {
+  color: hsl(var(--muted));
+
+  font-size: 0.68rem;
+
+  font-weight: 700;
+
+  letter-spacing: 0.06em;
+
+  text-transform: uppercase;
+}
+
+
+/* ==================================================
+   WORKSPACE CONTENT
+================================================== */
+
+.project-workspace-content {
+  min-width: 0;
+
+  display: grid;
+
+  gap: 18px;
+}
+
+
+/* ==================================================
+   STEP HERO
+================================================== */
+
+.project-step-hero {
+  padding: 28px;
+}
+
+.project-step-hero > span {
+  display: inline-block;
+
+  margin-bottom: 10px;
+
+  color: hsl(var(--primary));
+
+  font-size: 0.75rem;
+  font-weight: 800;
+
+  letter-spacing: 0.12em;
+}
+
+.project-step-hero h2 {
+  margin: 0 0 12px;
+
+  font-size: clamp(1.6rem, 3vw, 2.3rem);
+}
+
+.project-step-hero p {
+  max-width: 760px;
+
+  margin: 0;
+
+  color: hsl(var(--muted));
+
+  line-height: 1.75;
+}
+
+
+/* ==================================================
+   GENERAL SECTION LABEL
+================================================== */
+
+.project-section-label {
+  display: block;
+
+  margin-bottom: 16px;
+
+  color: hsl(var(--primary));
+
+  font-size: 0.72rem;
+  font-weight: 800;
+
+  letter-spacing: 0.12em;
+}
+
+
+/* ==================================================
+   YOUR TASK
+================================================== */
+
+.project-task-card {
+  padding: 24px;
+}
+
+.project-task-card p {
+  margin: 0;
+
+  color: hsl(var(--card-foreground));
+
+  line-height: 1.8;
+}
+
+
+/* ==================================================
+   INSTRUCTIONS
+================================================== */
+
+.project-instructions-card {
+  padding: 24px;
+}
+
+.project-instructions-card ol {
+  display: grid;
+
+  gap: 14px;
+
+  padding: 0;
+  margin: 0;
+
+  list-style: none;
+}
+
+.project-instructions-card li {
+  display: flex;
+
+  align-items: flex-start;
+
+  gap: 14px;
+}
+
+.project-instructions-card li > span {
+  width: 30px;
+  height: 30px;
+
+  flex: 0 0 30px;
+
+  display: grid;
+  place-items: center;
+
+  border-radius: 50%;
+
+  color: hsl(var(--primary));
+
+  background:
+    hsla(var(--primary), 0.12);
+
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.project-instructions-card li p {
+  margin: 3px 0 0;
+
+  color: hsl(var(--card-foreground));
+
+  line-height: 1.7;
+}
+
+
+/* ==================================================
+   LOCAL BUILD CARD
+================================================== */
+
+.project-local-build-card {
+  padding: 24px;
+}
+
+.project-local-build-heading {
+  display: flex;
+
+  align-items: flex-start;
+
+  gap: 14px;
+}
+
+.project-local-build-heading > svg {
+  flex: 0 0 auto;
+
+  margin-top: 3px;
+
+  color: hsl(var(--accent));
+
+  font-size: 1.5rem;
+}
+
+.project-local-build-heading p {
+  margin: 0;
+
+  color: hsl(var(--muted));
+
+  line-height: 1.75;
+}
+
+
+/* ==================================================
+   EXPECTED FILES
+================================================== */
+
+.project-expected-files {
+  margin-top: 24px;
+
+  padding-top: 20px;
+
+  border-top:
+    1px solid rgba(255, 255, 255, 0.08);
+}
+
+.project-expected-files h3 {
+  margin: 0 0 14px;
+
+  font-size: 0.95rem;
+}
+
+.project-expected-files > div {
+  display: flex;
+
+  flex-wrap: wrap;
+
+  gap: 10px;
+}
+
+.project-expected-files span {
+  display: inline-flex;
+
+  align-items: center;
+
+  gap: 7px;
+
+  padding: 8px 11px;
+
+  border:
+    1px solid rgba(148, 163, 184, 0.16);
+
+  border-radius: 8px;
+
+  background:
+    rgba(2, 6, 23, 0.38);
+
+  color: hsl(var(--card-foreground));
+
+  font-family:
+    ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Consolas,
+    monospace;
+
+  font-size: 0.78rem;
+}
+
+.project-expected-files svg {
+  color: hsl(var(--accent));
+}
+
+
+/* ==================================================
+   REQUIREMENTS
+================================================== */
+
+.project-requirements-card {
+  padding: 24px;
+}
+
+.project-requirements-card ul {
+  display: grid;
+
+  gap: 13px;
+
+  padding: 0;
+  margin: 0;
+
+  list-style: none;
+}
+
+.project-requirements-card li {
+  display: flex;
+
+  align-items: flex-start;
+
+  gap: 12px;
+
+  color: hsl(var(--card-foreground));
+
+  line-height: 1.65;
+}
+
+.project-requirement-box {
+  width: 21px;
+  height: 21px;
+
+  flex: 0 0 21px;
+
+  display: grid;
+  place-items: center;
+
+  margin-top: 2px;
+
+  border:
+    1px solid rgba(255, 255, 255, 0.2);
+
+  border-radius: 6px;
+
+  color: transparent;
+}
+
+.project-requirement-box svg {
+  font-size: 0.9rem;
+}
+
+
+/* ==================================================
+   HINTS
+================================================== */
+
+.project-hints-card {
+  padding: 24px;
+
+  border-color:
+    hsla(var(--accent), 0.22);
+}
+
+.project-hints-heading {
+  display: flex;
+
+  align-items: flex-start;
+
+  gap: 14px;
+}
+
+.project-hints-heading > svg {
+  flex: 0 0 auto;
+
+  margin-top: 3px;
+
+  color: hsl(var(--accent));
+
+  font-size: 1.45rem;
+}
+
+.project-hints-heading p {
+  margin: 0;
+
+  color: hsl(var(--muted));
+
+  line-height: 1.7;
+}
+
+.project-hints-card ul {
+  display: grid;
+
+  gap: 10px;
+
+  margin: 20px 0 0;
+
+  padding-left: 20px;
+}
+
+.project-hints-card li {
+  color: hsl(var(--card-foreground));
+
+  line-height: 1.65;
+}
+
+.project-hints-card li::marker {
+  color: hsl(var(--accent));
+}
+
+
+/* ==================================================
+   STEP ACTIONS
+================================================== */
+
+.project-step-actions {
+  display: flex;
+
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 14px;
+
+  padding-top: 6px;
+}
+
+
+/* ==================================================
+   PROJECT NOT FOUND
+================================================== */
+
+.project-workspace-state {
+  width: min(100%, 520px);
+
+  min-height: 300px;
+
+  margin: 70px auto;
+
+  padding: 36px;
+
+  display: grid;
+
+  justify-items: center;
+
+  align-content: center;
+
+  gap: 16px;
+
+  text-align: center;
+}
+
+.project-workspace-state h1 {
+  margin: 0;
+}
+
+.project-workspace-state p {
+  margin: 0;
+
+  color: hsl(var(--muted));
+
+  line-height: 1.7;
+}
+
+
+/* ==================================================
+   PROJECT COMPLETED
+================================================== */
+
+.project-completed-card {
+  width: min(100%, 680px);
+
+  margin: 80px auto;
+
+  padding: 46px 32px;
+
+  display: grid;
+
+  justify-items: center;
+
+  gap: 18px;
+
+  text-align: center;
+}
+
+.project-completed-icon {
+  color: #86efac;
+
+  font-size: 4rem;
+}
+
+.project-completed-label {
+  color: hsl(var(--primary));
+
+  font-size: 0.75rem;
+  font-weight: 800;
+
+  letter-spacing: 0.14em;
+}
+
+.project-completed-card h1 {
+  margin: 0;
+
+  font-size: clamp(2rem, 5vw, 3.2rem);
+}
+
+.project-completed-card > p {
+  max-width: 520px;
+
+  margin: 0;
+
+  color: hsl(var(--muted));
+
+  line-height: 1.75;
+}
+
+.project-completed-progress {
+  width: min(100%, 480px);
+
+  margin-top: 8px;
+}
+
+.project-completed-progress > div:first-child {
+  display: flex;
+
+  justify-content: space-between;
+
+  margin-bottom: 10px;
+}
+
+.project-completed-progress span {
+  color: hsl(var(--muted));
+}
+
+.project-completed-progress strong {
+  color: #86efac;
+}
+
+.project-completed-actions {
+  display: flex;
+
+  justify-content: center;
+
+  flex-wrap: wrap;
+
+  gap: 12px;
+
+  margin-top: 8px;
+}
+
+
+/* ==================================================
+   TABLET
+================================================== */
+
+@media (max-width: 950px) {
+
+  .project-workspace-layout {
+    grid-template-columns: 1fr;
+  }
+
+
+  .project-milestone-sidebar {
+    position: static;
+  }
+
+
+  .project-milestone-list {
+    grid-template-columns:
+      repeat(
+        auto-fit,
+        minmax(200px, 1fr)
+      );
+  }
+
+}
+
+
+/* ==================================================
+   MOBILE
+================================================== */
+
+@media (max-width: 700px) {
+
+  .project-workspace-shell {
+    padding:
+      24px
+      16px
+      48px;
+  }
+
+
+  .project-workspace-header {
+    padding: 20px;
+
+    flex-direction: column;
+
+    align-items: flex-start;
+  }
+
+
+  .project-workspace-progress {
+    width: 100%;
+  }
+
+
+  .project-milestone-sidebar {
+    padding: 16px;
+  }
+
+
+  .project-milestone-list {
+    grid-template-columns: 1fr;
+  }
+
+
+  .project-step-hero,
+  .project-task-card,
+  .project-instructions-card,
+  .project-local-build-card,
+  .project-requirements-card,
+  .project-hints-card {
+    padding: 20px;
+  }
+
+
+  .project-step-actions {
+    flex-direction: column-reverse;
+
+    align-items: stretch;
+  }
+
+
+  .project-step-actions button {
+    width: 100%;
+  }
+
+
+  .project-completed-card {
+    margin: 35px auto;
+
+    padding: 32px 20px;
+  }
+
+
+  .project-completed-actions {
+    width: 100%;
+
+    flex-direction: column;
+  }
+
+
+  .project-completed-actions button {
+    width: 100%;
+  }
+
+}
+
+
+/* ==================================================
+   REDUCED MOTION
+================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .project-workspace-shell *,
+  .project-workspace-progress-bar span {
+    animation: none !important;
+
+    transition: none !important;
+  }
+
+}

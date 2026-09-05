@@ -1,179 +1,564 @@
-/* eslint-disable no-console */
-const { PrismaClient } = require('@prisma/client');
+const { PrismaClient } = require("@prisma/client");
 
 const prisma = new PrismaClient();
 
-// One canonical catalog definition drives all seeded Course, Module, and Topic documents.
-const courseCatalog = [
-  {
-    title: 'JavaScript',
-    description: 'Master JavaScript fundamentals, asynchronous programming, browser APIs, and modern development patterns.',
-    difficulty: 'BEGINNER',
-    modules: [
-      ['JavaScript Foundations', ['JavaScript Fundamentals', 'Variables, Data Types & Operators', 'Control Flow', 'Functions', 'Arrays & Array Methods', 'Objects']],
-      ['Language Essentials', ['Scope, Hoisting & Closures', 'DOM Manipulation', 'Events', 'ES Modules', 'Promises & Async Flow', 'Async/Await']],
-      ['Browser and Production Skills', ['Error Handling', 'JSON & APIs', 'Fetch API', 'Local Storage', 'Modern JavaScript Patterns', 'JavaScript Project / Final Practice']]
-    ]
-  },
-  {
-    title: 'React',
-    description: 'Build component-driven interfaces with React, hooks, state architecture, routing, and production UI patterns.',
-    difficulty: 'INTERMEDIATE',
-    modules: [
-      ['React Foundations', ['React and JSX Fundamentals', 'Components and Props', 'Rendering Lists and Keys', 'Events and Conditional Rendering', 'State with useState', 'Component Composition']],
-      ['State and Effects', ['Forms and Controlled Inputs', 'useEffect and Side Effects', 'Data Fetching', 'Lifting State Up', 'Context API', 'Custom Hooks']],
-      ['Application Development', ['React Router', 'Performance and Memoization', 'Error Boundaries', 'Testing React Components', 'State Management Patterns', 'React Project / Final Practice']]
-    ]
-  },
-  {
-    title: 'Node.js',
-    description: 'Explore server-side JavaScript, the Node.js runtime, asynchronous I/O, packages, streams, and backend foundations.',
-    difficulty: 'INTERMEDIATE',
-    modules: [
-      ['Node Foundations', ['Node.js Runtime Fundamentals', 'Modules and CommonJS', 'npm and Package Management', 'File System Operations', 'Events and EventEmitter', 'Buffers and Streams']],
-      ['Asynchronous Node', ['Callbacks and Error-First Patterns', 'Promises in Node.js', 'Async/Await in Node.js', 'HTTP Server Fundamentals', 'Environment Configuration', 'Debugging Node Applications']],
-      ['Production Node', ['Process and Child Processes', 'Security Fundamentals', 'Logging and Error Handling', 'Testing Node Applications', 'Deployment Basics', 'Node.js Project / Final Practice']]
-    ]
-  },
-  {
-    title: 'Express.js',
-    description: 'Create REST APIs with Express routing, middleware, validation, authentication, and production-ready error handling.',
-    difficulty: 'INTERMEDIATE',
-    modules: [
-      ['Express Foundations', ['Express Application Setup', 'Routing Fundamentals', 'Request and Response Objects', 'Route Parameters and Query Strings', 'Middleware Fundamentals', 'Static Files and Templates']],
-      ['Building APIs', ['REST API Design', 'Controllers and Route Organization', 'Input Validation', 'Error Handling Middleware', 'Authentication Middleware', 'Authorization Patterns']],
-      ['Production Express', ['Database Integration', 'Pagination and Filtering', 'Security Headers and CORS', 'Rate Limiting', 'API Testing', 'Express.js Project / Final Practice']]
-    ]
-  },
-  {
-    title: 'MongoDB',
-    description: 'Model, query, index, aggregate, and operate document databases with MongoDB and practical data-access patterns.',
-    difficulty: 'INTERMEDIATE',
-    modules: [
-      ['MongoDB Foundations', ['Document Database Concepts', 'MongoDB Setup and Shell', 'Databases and Collections', 'CRUD: Create and Read', 'CRUD: Update and Delete', 'Query Operators']],
-      ['Data Modeling and Queries', ['Embedded vs Referenced Documents', 'Schema Design Patterns', 'Indexes and Query Performance', 'Aggregation Pipeline Basics', 'Advanced Aggregations', 'Transactions and Data Consistency']],
-      ['Application Operations', ['MongoDB with Node.js', 'Mongoose Models and Validation', 'Pagination and Filtering', 'Security and Access Control', 'Backup and Deployment Basics', 'MongoDB Project / Final Practice']]
-    ]
-  },
-  {
-    title: 'Full Stack / MERN',
-    description: 'Connect MongoDB, Express, React, and Node.js into complete, secure, deployable web applications.',
-    difficulty: 'ADVANCED',
-    modules: [
-      ['MERN Architecture', ['MERN Stack Overview', 'Project Structure and Tooling', 'REST API Planning', 'MongoDB Data Modeling', 'Express API Foundation', 'React Application Foundation']],
-      ['Full Stack Features', ['Authentication with JWT', 'Protected Client Routes', 'State and API Integration', 'Forms and Validation', 'File Uploads and Media', 'Error Handling Across the Stack']],
-      ['Delivery and Scale', ['Testing Full Stack Applications', 'Performance Optimization', 'Security Best Practices', 'Deployment Strategy', 'Monitoring and Maintenance', 'MERN Project / Final Practice']]
-    ]
-  },
-  {
-    title: 'AI / ML',
-    description: 'Develop practical foundations in data, machine learning, model evaluation, AI workflows, and responsible delivery.',
-    difficulty: 'ADVANCED',
-    modules: [
-      ['AI and Data Foundations', ['AI, ML, and Data Science Overview', 'Python for Data Work', 'Data Collection and Cleaning', 'Exploratory Data Analysis', 'Feature Engineering', 'Training and Test Data']],
-      ['Machine Learning Core', ['Supervised Learning', 'Regression Models', 'Classification Models', 'Unsupervised Learning', 'Model Evaluation Metrics', 'Overfitting and Regularization']],
-      ['Applied AI', ['Neural Network Fundamentals', 'Generative AI Concepts', 'Prompt Engineering Fundamentals', 'Responsible AI and Ethics', 'Model Deployment Basics', 'AI / ML Project / Final Practice']]
-    ]
-  }
-];
+async function main() {
+  console.log("🌱 Starting database seed...");
 
-const buildModules = (modules) => {
-  let topicOrder = 1;
-  return modules.map(([name, topics], moduleIndex) => ({
-    name,
-    order: moduleIndex + 1,
-    topics: {
-      create: topics.map((topic) => ({ name: topic, order: topicOrder++ }))
-    }
-  }));
-};
+  // ==========================================
+  // CLEAN EXISTING LEARNING DATA
+  // ==========================================
 
-const seedCourse = async (definition) => {
-  const expectedTopicCount = definition.modules.reduce((total, [, topics]) => total + topics.length, 0);
-  if (expectedTopicCount !== 18) {
-    throw new Error(`${definition.title} must define exactly 18 topics; found ${expectedTopicCount}.`);
-  }
+  console.log("🧹 Clearing existing course data...");
 
-  const existing = await prisma.course.findUnique({
-    where: { title: definition.title },
-    include: { modules: { include: { topics: true } } }
+  await prisma.practiceAttempt.deleteMany();
+  await prisma.practiceQuestion.deleteMany();
+  await prisma.topicProgress.deleteMany();
+  await prisma.chatSession.deleteMany();
+  await prisma.module.deleteMany();
+  await prisma.course.deleteMany();
+
+  // ==========================================
+  // JAVASCRIPT FUNDAMENTALS COURSE
+  // ==========================================
+
+  console.log("📚 Creating JavaScript Fundamentals course...");
+
+  const javascriptCourse = await prisma.course.create({
+    data: {
+      title: "JavaScript Fundamentals",
+      description:
+        "Learn the core concepts of JavaScript from beginner fundamentals to practical programming concepts.",
+
+      difficulty: "BEGINNER",
+
+      topicCount: 12,
+
+      modules: {
+        create: [
+          // ==========================================
+          // MODULE 1
+          // ==========================================
+
+          {
+            name: "JavaScript Basics",
+            order: 1,
+
+            topics: {
+              create: [
+                {
+                  name: "Introduction to JavaScript",
+                  order: 1,
+
+                  practiceQuestions: {
+                    create: [
+                      {
+                        title: "Your First JavaScript Program",
+
+                        description:
+                          "Create a JavaScript program that prints 'Hello, DevMentor!' to the console.",
+
+                        codeTemplate:
+                          "// Write your code below\n\n",
+
+                        solutionCode:
+                          'console.log("Hello, DevMentor!");',
+
+                        testCases: [
+                          {
+                            input: "",
+                            expectedOutput: "Hello, DevMentor!",
+                          },
+                        ],
+
+                        difficulty: "EASY",
+                        order: 1,
+                      },
+                    ],
+                  },
+                },
+
+                {
+                  name: "Variables and Data Types",
+                  order: 2,
+
+                  practiceQuestions: {
+                    create: [
+                      {
+                        title: "Create Variables",
+
+                        description:
+                          "Create a variable named name with your name and a variable named age with your age. Print both values.",
+
+                        codeTemplate:
+                          "// Create your variables below\n\n",
+
+                        solutionCode:
+                          'const name = "Developer";\nconst age = 20;\nconsole.log(name);\nconsole.log(age);',
+
+                        testCases: [
+                          {
+                            input: "",
+                            expectedOutput: "Developer\n20",
+                          },
+                        ],
+
+                        difficulty: "EASY",
+                        order: 1,
+                      },
+
+                      {
+                        title: "Identify Data Types",
+
+                        description:
+                          "Create variables containing a string, number and boolean value. Print the type of each variable.",
+
+                        codeTemplate:
+                          "// Write your code below\n\n",
+
+                        solutionCode:
+                          'const text = "DevMentor";\nconst number = 10;\nconst active = true;\n\nconsole.log(typeof text);\nconsole.log(typeof number);\nconsole.log(typeof active);',
+
+                        testCases: [
+                          {
+                            input: "",
+                            expectedOutput:
+                              "string\nnumber\nboolean",
+                          },
+                        ],
+
+                        difficulty: "EASY",
+                        order: 2,
+                      },
+                    ],
+                  },
+                },
+
+                {
+                  name: "Operators",
+                  order: 3,
+
+                  practiceQuestions: {
+                    create: [
+                      {
+                        title: "Simple Addition",
+
+                        description:
+                          "Create two numbers and print their sum.",
+
+                        codeTemplate:
+                          "const a = 10;\nconst b = 20;\n\n// Write your code below\n",
+
+                        solutionCode:
+                          "const a = 10;\nconst b = 20;\n\nconsole.log(a + b);",
+
+                        testCases: [
+                          {
+                            input: "",
+                            expectedOutput: "30",
+                          },
+                        ],
+
+                        difficulty: "EASY",
+                        order: 1,
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+
+          // ==========================================
+          // MODULE 2
+          // ==========================================
+
+          {
+            name: "Control Flow",
+            order: 2,
+
+            topics: {
+              create: [
+                {
+                  name: "Conditional Statements",
+                  order: 1,
+
+                  practiceQuestions: {
+                    create: [
+                      {
+                        title: "Check Adult Age",
+
+                        description:
+                          "Create a variable named age. If the age is 18 or above print 'Adult'. Otherwise print 'Minor'.",
+
+                        codeTemplate:
+                          "const age = 20;\n\n// Write your code below\n",
+
+                        solutionCode:
+                          'const age = 20;\n\nif (age >= 18) {\n  console.log("Adult");\n} else {\n  console.log("Minor");\n}',
+
+                        testCases: [
+                          {
+                            input: "",
+                            expectedOutput: "Adult",
+                          },
+                        ],
+
+                        difficulty: "EASY",
+                        order: 1,
+                      },
+                    ],
+                  },
+                },
+
+                {
+                  name: "Loops",
+                  order: 2,
+
+                  practiceQuestions: {
+                    create: [
+                      {
+                        title: "Print Numbers",
+
+                        description:
+                          "Use a for loop to print numbers from 1 to 5.",
+
+                        codeTemplate:
+                          "// Write your loop below\n\n",
+
+                        solutionCode:
+                          "for (let i = 1; i <= 5; i++) {\n  console.log(i);\n}",
+
+                        testCases: [
+                          {
+                            input: "",
+                            expectedOutput: "1\n2\n3\n4\n5",
+                          },
+                        ],
+
+                        difficulty: "EASY",
+                        order: 1,
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+
+          // ==========================================
+          // MODULE 3
+          // ==========================================
+
+          {
+            name: "Functions",
+            order: 3,
+
+            topics: {
+              create: [
+                {
+                  name: "Function Basics",
+                  order: 1,
+
+                  practiceQuestions: {
+                    create: [
+                      {
+                        title: "Create a Greeting Function",
+
+                        description:
+                          "Create a function named greet that prints 'Hello Developer'. Call the function.",
+
+                        codeTemplate:
+                          "// Create your function below\n\n",
+
+                        solutionCode:
+                          'function greet() {\n  console.log("Hello Developer");\n}\n\ngreet();',
+
+                        testCases: [
+                          {
+                            input: "",
+                            expectedOutput: "Hello Developer",
+                          },
+                        ],
+
+                        difficulty: "EASY",
+                        order: 1,
+                      },
+                    ],
+                  },
+                },
+
+                {
+                  name: "Function Parameters",
+                  order: 2,
+
+                  practiceQuestions: {
+                    create: [
+                      {
+                        title: "Add Two Numbers",
+
+                        description:
+                          "Create a function named add that accepts two parameters and returns their sum. Print the result.",
+
+                        codeTemplate:
+                          "// Write your function below\n\n",
+
+                        solutionCode:
+                          "function add(a, b) {\n  return a + b;\n}\n\nconsole.log(add(10, 20));",
+
+                        testCases: [
+                          {
+                            input: "",
+                            expectedOutput: "30",
+                          },
+                        ],
+
+                        difficulty: "EASY",
+                        order: 1,
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+
+          // ==========================================
+          // MODULE 4
+          // ==========================================
+
+          {
+            name: "Arrays and Objects",
+            order: 4,
+
+            topics: {
+              create: [
+                {
+                  name: "Arrays",
+                  order: 1,
+
+                  practiceQuestions: {
+                    create: [
+                      {
+                        title: "Array Access",
+
+                        description:
+                          "Create an array containing three programming languages and print the first item.",
+
+                        codeTemplate:
+                          "// Write your code below\n\n",
+
+                        solutionCode:
+                          'const languages = ["JavaScript", "Python", "Java"];\n\nconsole.log(languages[0]);',
+
+                        testCases: [
+                          {
+                            input: "",
+                            expectedOutput: "JavaScript",
+                          },
+                        ],
+
+                        difficulty: "EASY",
+                        order: 1,
+                      },
+                    ],
+                  },
+                },
+
+                {
+                  name: "Array Methods",
+                  order: 2,
+
+                  practiceQuestions: {
+                    create: [
+                      {
+                        title: "Add an Array Item",
+
+                        description:
+                          "Create an array with two numbers. Add a third number using push and print the array.",
+
+                        codeTemplate:
+                          "// Write your code below\n\n",
+
+                        solutionCode:
+                          "const numbers = [1, 2];\nnumbers.push(3);\n\nconsole.log(numbers);",
+
+                        testCases: [
+                          {
+                            input: "",
+                            expectedOutput: "1,2,3",
+                          },
+                        ],
+
+                        difficulty: "EASY",
+                        order: 1,
+                      },
+                    ],
+                  },
+                },
+
+                {
+                  name: "Objects",
+                  order: 3,
+
+                  practiceQuestions: {
+                    create: [
+                      {
+                        title: "Create a Developer Object",
+
+                        description:
+                          "Create an object with name and role properties. Print the name.",
+
+                        codeTemplate:
+                          "// Write your code below\n\n",
+
+                        solutionCode:
+                          'const developer = {\n  name: "Alex",\n  role: "Frontend Developer"\n};\n\nconsole.log(developer.name);',
+
+                        testCases: [
+                          {
+                            input: "",
+                            expectedOutput: "Alex",
+                          },
+                        ],
+
+                        difficulty: "EASY",
+                        order: 1,
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+
+          // ==========================================
+          // MODULE 5
+          // ==========================================
+
+          {
+            name: "Modern JavaScript",
+            order: 5,
+
+            topics: {
+              create: [
+                {
+                  name: "Arrow Functions",
+                  order: 1,
+
+                  practiceQuestions: {
+                    create: [
+                      {
+                        title: "Arrow Function",
+
+                        description:
+                          "Create an arrow function named square that returns the square of a number. Print square(5).",
+
+                        codeTemplate:
+                          "// Write your code below\n\n",
+
+                        solutionCode:
+                          "const square = (number) => number * number;\n\nconsole.log(square(5));",
+
+                        testCases: [
+                          {
+                            input: "",
+                            expectedOutput: "25",
+                          },
+                        ],
+
+                        difficulty: "EASY",
+                        order: 1,
+                      },
+                    ],
+                  },
+                },
+
+                {
+                  name: "ES6 Features",
+                  order: 2,
+
+                  practiceQuestions: {
+                    create: [
+                      {
+                        title: "Template Literals",
+
+                        description:
+                          "Create a name variable and use a template literal to print a greeting.",
+
+                        codeTemplate:
+                          "// Write your code below\n\n",
+
+                        solutionCode:
+                          'const name = "Developer";\nconsole.log(`Hello ${name}`);',
+
+                        testCases: [
+                          {
+                            input: "",
+                            expectedOutput: "Hello Developer",
+                          },
+                        ],
+
+                        difficulty: "EASY",
+                        order: 1,
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+
+    include: {
+      modules: {
+        include: {
+          topics: {
+            include: {
+              practiceQuestions: true,
+            },
+          },
+        },
+      },
+    },
   });
-  const data = {
-    description: definition.description,
-    difficulty: definition.difficulty,
-    topicCount: expectedTopicCount
-  };
 
-  if (!existing) {
-    await prisma.course.create({
-      data: { title: definition.title, ...data, modules: { create: buildModules(definition.modules) } }
-    });
-    console.log(`Created ${definition.title} with ${expectedTopicCount} topics.`);
-    return;
-  }
+  console.log("✅ JavaScript course created successfully!");
+  console.log(`📚 Course: ${javascriptCourse.title}`);
+  console.log(
+    `📦 Modules created: ${javascriptCourse.modules.length}`
+  );
 
-  const actualTopicCount = existing.modules.reduce((total, moduleItem) => total + moduleItem.topics.length, 0);
-  await prisma.course.update({ where: { id: existing.id }, data });
-  if (actualTopicCount === 0) {
-    await prisma.course.update({
-      where: { id: existing.id },
-      data: { modules: { create: buildModules(definition.modules) } }
-    });
-    console.log(`Added modules and topics to existing ${definition.title}.`);
-  } else {
-    console.log(`Kept existing ${definition.title} curriculum (${actualTopicCount} topics) and refreshed course metadata.`);
-  }
-};
+  const totalTopics = javascriptCourse.modules.reduce(
+    (total, module) => total + module.topics.length,
+    0
+  );
 
-const questionDifficulty = (order) => (order <= 5 ? 'EASY' : order <= 10 ? 'MEDIUM' : 'HARD');
+  const totalQuestions = javascriptCourse.modules.reduce(
+    (total, module) =>
+      total +
+      module.topics.reduce(
+        (topicTotal, topic) =>
+          topicTotal + topic.practiceQuestions.length,
+        0
+      ),
+    0
+  );
 
-const createPracticeQuestions = (topic) => Array.from({ length: 15 }, (_, index) => {
-  const order = index + 1;
-  const expectedValue = `challenge-${order}`;
-  return {
-    topicId: topic.id,
-    title: `${topic.name}: Challenge ${order}`,
-    description: `Write a small ${questionDifficulty(order).toLowerCase()} solution for ${topic.name}. Your solve function must return '${expectedValue}'.`,
-    codeTemplate: `function solve() {\n  // Return the required value for challenge ${order}.\n  \n}\n`,
-    // This field remains private: practice APIs never serialize it or testCases.
-    solutionCode: `function solve() {\n  return '${expectedValue}';\n}\n`,
-    testCases: [{ requiredTokens: ['return', expectedValue] }],
-    difficulty: questionDifficulty(order),
-    order
-  };
-});
+  console.log(`📖 Topics created: ${totalTopics}`);
+  console.log(`💻 Practice questions created: ${totalQuestions}`);
 
-const seedPracticeQuestions = async () => {
-  const [topics, existingQuestions] = await Promise.all([
-    prisma.topic.findMany({ select: { id: true, name: true } }),
-    prisma.practiceQuestion.findMany({ select: { topicId: true, order: true } })
-  ]);
-  const ordersByTopic = new Map();
-  existingQuestions.forEach((question) => {
-    const orders = ordersByTopic.get(question.topicId) || new Set();
-    orders.add(question.order);
-    ordersByTopic.set(question.topicId, orders);
-  });
-  await Promise.all(topics.map(async (topic) => {
-    const existingOrders = ordersByTopic.get(topic.id) || new Set();
-    const missing = createPracticeQuestions(topic).filter((question) => !existingOrders.has(question.order));
-    if (missing.length) {
-      await prisma.practiceQuestion.createMany({ data: missing });
-      console.log(`Created ${missing.length} practice questions for ${topic.name}.`);
-    }
-  }));
-};
-
-const main = async () => {
-  for (const definition of courseCatalog) {
-    await seedCourse(definition);
-  }
-  await seedPracticeQuestions();
-};
+  console.log("🎉 Database seeding completed successfully!");
+}
 
 main()
   .catch((error) => {
-    console.error('Seed failed:', error);
-    process.exitCode = 1;
+    console.error("❌ Error while seeding database:");
+    console.error(error);
+    process.exit(1);
   })
-  .finally(async () => prisma.$disconnect());
+  .finally(async () => {
+    await prisma.$disconnect();
+  });

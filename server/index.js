@@ -4,6 +4,7 @@ const helmet = require('helmet');
 const cookieParser = require('cookie-parser');
 const rateLimit = require('express-rate-limit');
 const dotenv = require('dotenv');
+const mentorRoutes = require('./routes/mentorRoutes');
 
 // Load environment variables
 dotenv.config();
@@ -22,13 +23,24 @@ const PORT = process.env.PORT || 5000;
 app.use(helmet());
 
 // 2. CORS configuration
-const corsOptions = {
-  origin: process.env.CLIENT_URL || 'http://localhost:5173',
+const allowedOrigins = [
+  'http://localhost:5173',
+  'http://127.0.0.1:5173'
+];
+
+app.use(cors({
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.includes(origin)) {
+      callback(null, true);
+    } else {
+      console.log('[CORS BLOCKED]', origin);
+      callback(new Error(`CORS not allowed for origin: ${origin}`));
+    }
+  },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
-};
-app.use(cors(corsOptions));
+}));
 
 // 3. Body parsers
 app.use(express.json({ limit: '10kb' })); // Limit body sizes to prevent DOS
@@ -66,6 +78,7 @@ app.use('/api', dashboardRoutes);
 app.use('/api/courses', courseRoutes);
 app.use('/api/progress', progressRoutes);
 app.use('/api/practice', practiceRoutes);
+app.use('/api/mentor', mentorRoutes);
 
 // 7. Handle Undefined Routes (404)
 app.all('*', (req, res, next) => {

@@ -35,7 +35,7 @@ const generateText = async (prompt, options = {}) => {
     return `[Mock Response] Gemini API is offline or not configured. You sent: "${prompt}"`;
   }
 
-  const model = options.model || 'gemini-2.5-flash';
+  const model = options.model || 'gemini-3.6-flash';
   
   try {
     const config = {

@@ -1,47 +1,800 @@
-import React, { useMemo, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { BiArrowBack, BiBookOpen, BiChevronRight, BiCodeAlt, BiSearch, BiTimeFive } from 'react-icons/bi';
+import React, {
+  useMemo,
+  useState
+} from 'react';
+
+import {
+  BiBookOpen,
+  BiChevronRight,
+  BiCodeAlt,
+  BiSearch,
+  BiTimeFive
+} from 'react-icons/bi';
+
+import {
+  motion
+} from 'framer-motion';
+
+import {
+  useNavigate
+} from 'react-router-dom';
+
 import Button from '../components/Button';
+
 import './Projects.css';
 
+
 const projectCatalog = [
-  { id: 'ai-study-assistant', title: 'AI Study Assistant', description: 'Build an AI-powered workspace that turns study notes into focused explanations and revision prompts.', summary: 'Combine a polished React experience with a safe API layer for guided learning.', category: 'AI', difficulty: 'Advanced', technologies: ['React', 'Node.js', 'MongoDB', 'Gemini API'], estimatedHours: 18, status: 'In Progress', progressPercentage: 40, featured: true, accent: 'ai' },
-  { id: 'personal-portfolio', title: 'Personal Portfolio', description: 'Create a responsive developer portfolio that presents your work, skills, and contact details.', summary: 'A polished frontend foundation for your personal brand.', category: 'Frontend', difficulty: 'Beginner', technologies: ['React', 'CSS', 'Framer Motion'], estimatedHours: 8, status: 'Not Started', progressPercentage: 0, accent: 'frontend' },
-  { id: 'expense-tracker', title: 'Expense Tracker', description: 'Build a clean budgeting experience with categories, transaction history, and visual spending insights.', summary: 'Practice state management and data-rich interface patterns.', category: 'Frontend', difficulty: 'Intermediate', technologies: ['React', 'Charts', 'Local Storage'], estimatedHours: 12, status: 'In Progress', progressPercentage: 55, accent: 'finance' },
-  { id: 'task-management-app', title: 'Task Management Application', description: 'Plan projects with tasks, priorities, deadlines, and progress views for an organized workflow.', summary: 'A practical full-stack productivity application.', category: 'Full Stack', difficulty: 'Intermediate', technologies: ['React', 'Express', 'MongoDB'], estimatedHours: 16, status: 'Not Started', progressPercentage: 0, accent: 'mern' },
-  { id: 'student-management-system', title: 'Student Management System', description: 'Manage student records, attendance, and performance data through protected admin workflows.', summary: 'Model relational workflows in a MongoDB-backed application.', category: 'Full Stack', difficulty: 'Advanced', technologies: ['React', 'Node.js', 'MongoDB', 'JWT'], estimatedHours: 22, status: 'Not Started', progressPercentage: 0, accent: 'node' },
-  { id: 'rest-api-backend', title: 'REST API Backend', description: 'Design a secure REST API with validation, authentication, pagination, and consistent errors.', summary: 'Strengthen core backend architecture and API design skills.', category: 'Backend', difficulty: 'Intermediate', technologies: ['Node.js', 'Express', 'MongoDB'], estimatedHours: 10, status: 'Completed', progressPercentage: 100, accent: 'backend' },
-  { id: 'realtime-chat-app', title: 'Real-Time Chat Application', description: 'Deliver live conversations, online presence, and private rooms with a scalable event-driven backend.', summary: 'Build a collaborative experience with real-time communication.', category: 'Full Stack', difficulty: 'Advanced', technologies: ['React', 'Socket.io', 'Node.js'], estimatedHours: 24, status: 'Not Started', progressPercentage: 0, accent: 'chat' },
-  { id: 'ecommerce-dashboard', title: 'E-Commerce Dashboard', description: 'Create an operations dashboard for products, orders, customers, and sales performance.', summary: 'Apply data visualization and complex UI composition in a real-world setting.', category: 'Frontend', difficulty: 'Advanced', technologies: ['React', 'Charts', 'REST API'], estimatedHours: 16, status: 'Not Started', progressPercentage: 0, accent: 'commerce' }
+
+  {
+    id: 'ai-study-assistant',
+
+    title: 'AI Study Assistant',
+
+    description:
+      'Build an AI-powered workspace that turns study notes into focused explanations and revision prompts.',
+
+    summary:
+      'Combine a polished React experience with a safe API layer for guided learning.',
+
+    category: 'AI',
+
+    difficulty: 'Advanced',
+
+    technologies: [
+      'React',
+      'Node.js',
+      'MongoDB',
+      'Gemini API'
+    ],
+
+    estimatedHours: 18,
+
+    status: 'IN_PROGRESS',
+
+    progressPercentage: 40,
+
+    featured: true,
+
+    accent: 'ai'
+  },
+
+
+  {
+    id: 'developer-portfolio',
+
+    title: 'Developer Portfolio',
+
+    description:
+      'Create a premium personal portfolio to showcase your projects, skills and development experience.',
+
+    summary:
+      'Build a responsive portfolio experience with reusable React components.',
+
+    category: 'Frontend',
+
+    difficulty: 'Beginner',
+
+    technologies: [
+      'React',
+      'CSS',
+      'Framer Motion'
+    ],
+
+    estimatedHours: 8,
+
+    status: 'NOT_STARTED',
+
+    progressPercentage: 0,
+
+    featured: false,
+
+    accent: 'frontend'
+  },
+
+
+  {
+    id: 'task-management-api',
+
+    title: 'Task Management API',
+
+    description:
+      'Build a backend API for creating, updating, assigning and tracking tasks.',
+
+    summary:
+      'Practice backend architecture, authentication and REST API design.',
+
+    category: 'Backend',
+
+    difficulty: 'Intermediate',
+
+    technologies: [
+      'Node.js',
+      'Express',
+      'MongoDB',
+      'JWT'
+    ],
+
+    estimatedHours: 12,
+
+    status: 'NOT_STARTED',
+
+    progressPercentage: 0,
+
+    featured: false,
+
+    accent: 'backend'
+  },
+
+
+  {
+    id: 'full-stack-job-board',
+
+    title: 'Full Stack Job Board',
+
+    description:
+      'Build a complete platform where companies can post jobs and developers can discover opportunities.',
+
+    summary:
+      'Combine frontend, backend, authentication and database workflows.',
+
+    category: 'Full Stack',
+
+    difficulty: 'Advanced',
+
+    technologies: [
+      'React',
+      'Node.js',
+      'Express',
+      'MongoDB'
+    ],
+
+    estimatedHours: 22,
+
+    status: 'NOT_STARTED',
+
+    progressPercentage: 0,
+
+    featured: false,
+
+    accent: 'fullstack'
+  },
+
+
+  {
+    id: 'smart-code-reviewer',
+
+    title: 'Smart Code Reviewer',
+
+    description:
+      'Create an AI-assisted application that reviews code and provides useful development feedback.',
+
+    summary:
+      'Learn how to integrate AI capabilities into a practical developer tool.',
+
+    category: 'AI',
+
+    difficulty: 'Intermediate',
+
+    technologies: [
+      'React',
+      'Node.js',
+      'Gemini API'
+    ],
+
+    estimatedHours: 14,
+
+    status: 'NOT_STARTED',
+
+    progressPercentage: 0,
+
+    featured: false,
+
+    accent: 'ai'
+  },
+
+
+  {
+    id: 'ecommerce-dashboard',
+
+    title: 'E-Commerce Dashboard',
+
+    description:
+      'Build an interactive dashboard for managing products, orders and business insights.',
+
+    summary:
+      'Practice reusable UI architecture and dashboard data presentation.',
+
+    category: 'Frontend',
+
+    difficulty: 'Intermediate',
+
+    technologies: [
+      'React',
+      'Charts',
+      'CSS'
+    ],
+
+    estimatedHours: 15,
+
+    status: 'NOT_STARTED',
+
+    progressPercentage: 0,
+
+    featured: false,
+
+    accent: 'frontend'
+  },
+
+
+  {
+    id: 'authentication-service',
+
+    title: 'Authentication Service',
+
+    description:
+      'Create a secure authentication service with registration, login and protected routes.',
+
+    summary:
+      'Learn practical authentication architecture for modern web applications.',
+
+    category: 'Backend',
+
+    difficulty: 'Intermediate',
+
+    technologies: [
+      'Node.js',
+      'Express',
+      'JWT',
+      'MongoDB'
+    ],
+
+    estimatedHours: 10,
+
+    status: 'NOT_STARTED',
+
+    progressPercentage: 0,
+
+    featured: false,
+
+    accent: 'backend'
+  },
+
+
+  {
+    id: 'collaborative-workspace',
+
+    title: 'Collaborative Workspace',
+
+    description:
+      'Build a full-stack workspace where users can organize and manage collaborative projects.',
+
+    summary:
+      'Practice complex application state, backend integration and scalable UI architecture.',
+
+    category: 'Full Stack',
+
+    difficulty: 'Advanced',
+
+    technologies: [
+      'React',
+      'Node.js',
+      'Socket.io',
+      'MongoDB'
+    ],
+
+    estimatedHours: 24,
+
+    status: 'NOT_STARTED',
+
+    progressPercentage: 0,
+
+    featured: false,
+
+    accent: 'fullstack'
+  }
+
 ];
 
-const filters = ['All', 'Frontend', 'Backend', 'Full Stack', 'AI', 'Beginner', 'Intermediate', 'Advanced'];
+
+const filters = [
+  'All',
+  'Frontend',
+  'Backend',
+  'Full Stack',
+  'AI',
+  'Beginner',
+  'Intermediate',
+  'Advanced'
+];
+
+
+const getProjectStatus = (project) => {
+
+  if (project.status === 'COMPLETED') {
+    return 'Completed';
+  }
+
+  if (project.status === 'IN_PROGRESS') {
+    return 'In Progress';
+  }
+
+  return 'Not Started';
+};
+
+
+const getActionLabel = (project) => {
+
+  if (project.status === 'COMPLETED') {
+    return 'Review Project';
+  }
+
+  if (project.status === 'IN_PROGRESS') {
+    return 'Continue Project';
+  }
+
+  return 'Start Project';
+};
+
 
 const Projects = () => {
-  const { projectId } = useParams();
+
   const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const [activeFilter, setActiveFilter] = useState(searchParams.get('filter') || 'All');
-  const [searchTerm, setSearchTerm] = useState(searchParams.get('search') || '');
-  const [projects, setProjects] = useState(projectCatalog);
-  const selectedProject = projectId ? projects.find((project) => project.id === projectId) : null;
-  const filteredProjects = useMemo(() => projects.filter((project) => {
-    const search = searchTerm.trim().toLowerCase();
-    return (activeFilter === 'All' || project.category === activeFilter || project.difficulty === activeFilter) && (!search || [project.title, project.description, project.category, project.difficulty, ...project.technologies].join(' ').toLowerCase().includes(search));
-  }), [activeFilter, projects, searchTerm]);
-  const featuredProject = projects.find((project) => project.featured) || projects[0];
-  const updateFilter = (filter) => { setActiveFilter(filter); const params = new URLSearchParams(searchParams); filter === 'All' ? params.delete('filter') : params.set('filter', filter); setSearchParams(params, { replace: true }); };
-  const updateSearch = (value) => { setSearchTerm(value); const params = new URLSearchParams(searchParams); value.trim() ? params.set('search', value) : params.delete('search'); setSearchParams(params, { replace: true }); };
-  const startProject = (id) => setProjects((current) => current.map((project) => project.id === id && project.status === 'Not Started' ? { ...project, status: 'In Progress', progressPercentage: 5 } : project));
-  const actionLabel = (project) => project.status === 'Not Started' ? 'Start Project' : project.status === 'Completed' ? 'Review Project' : 'Continue Project';
-  const ProjectArt = ({ project, large = false }) => <div className={`project-art ${large ? 'project-art-large' : 'project-art-card'} ${project.accent}`}><span className="project-art-label">{large ? 'Project brief' : project.category}</span><BiCodeAlt /></div>;
-  const ProjectProgress = ({ project }) => <><div className="project-progress-label"><span>{project.status}</span><strong>{project.progressPercentage}% complete</strong></div><div className="project-progress"><motion.span initial={{ width: 0 }} animate={{ width: `${project.progressPercentage}%` }} transition={{ duration: 0.55 }} /></div></>;
 
-  if (projectId && !selectedProject) return <main className="projects-shell container"><section className="projects-empty glass-panel"><h1>Project not found</h1><p>The project you requested is not available in this learning library.</p><Link to="/projects"><Button variant="primary" icon={BiArrowBack}>Back to projects</Button></Link></section></main>;
-  if (selectedProject) return <main className="projects-shell container"><motion.section initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="project-detail glass-panel"><ProjectArt project={selectedProject} large /><div className="project-detail-copy"><Link className="project-back" to="/projects"><BiArrowBack /> Back to projects</Link><div className="project-meta"><span className="pill">{selectedProject.category}</span><span className="pill">{selectedProject.difficulty}</span><span className="pill"><BiTimeFive /> {selectedProject.estimatedHours} hours</span></div><h1>{selectedProject.title}</h1><p>{selectedProject.summary}</p><p>{selectedProject.description}</p><div className="project-tech-list">{selectedProject.technologies.map((technology) => <span key={technology}>{technology}</span>)}</div><ProjectProgress project={selectedProject} /><div className="project-actions"><Button variant="primary" icon={BiChevronRight} iconPosition="right" onClick={() => startProject(selectedProject.id)}>{actionLabel(selectedProject)}</Button><Button variant="secondary" onClick={() => navigate('/projects')}>View all projects</Button></div></div></motion.section></main>;
+  const [
+    activeFilter,
+    setActiveFilter
+  ] = useState('All');
 
-  return <main className="projects-shell container"><motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.32 }} className="projects-page"><header className="projects-hero glass-panel"><div><p className="eyebrow">Project-Based Learning</p><h1>Build real-world projects</h1><p>Apply your learning through practical projects that turn core concepts into confident, portfolio-ready skills.</p><span className="project-count">{projects.length} guided projects available</span></div><label className="projects-search" aria-label="Search projects"><BiSearch /><input type="search" value={searchTerm} onChange={(event) => updateSearch(event.target.value)} placeholder="Search projects" /></label></header><section className="project-filters" aria-label="Project filters">{filters.map((filter) => <button key={filter} type="button" className={activeFilter === filter ? 'active' : ''} onClick={() => updateFilter(filter)}>{filter}</button>)}</section><section className="featured-project glass-panel"><ProjectArt project={featuredProject} large /><div className="featured-project-copy"><div className="project-meta"><span className="pill">{featuredProject.category}</span><span className="pill">{featuredProject.difficulty}</span><span className="pill"><BiTimeFive /> {featuredProject.estimatedHours} hours</span></div><h2>{featuredProject.title}</h2><p>{featuredProject.summary}</p><div className="project-tech-list">{featuredProject.technologies.map((technology) => <span key={technology}>{technology}</span>)}</div><ProjectProgress project={featuredProject} /><div className="project-actions"><Button variant="primary" icon={BiBookOpen} iconPosition="right" onClick={() => startProject(featuredProject.id)}>{actionLabel(featuredProject)}</Button><Link to={`/projects/${featuredProject.id}`}><Button variant="secondary">View Details</Button></Link></div></div></section><section><div className="projects-section-heading"><div><p className="eyebrow">Learning library</p><h2>Choose a project</h2></div><span>{filteredProjects.length} results</span></div>{filteredProjects.length ? <div className="project-grid">{filteredProjects.map((project, index) => <motion.article key={project.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.04 }} whileHover={{ y: -4 }} className="project-card glass-panel"><ProjectArt project={project} /><div className="project-card-heading"><h3>{project.title}</h3><span className="difficulty">{project.difficulty}</span></div><p>{project.description}</p><div className="project-tech-list">{project.technologies.map((technology) => <span key={technology}>{technology}</span>)}</div><div className="project-card-meta"><span><BiTimeFive /> {project.estimatedHours} hours</span><Link to={`/projects/${project.id}`}>View details</Link></div><ProjectProgress project={project} /><Button variant="secondary" size="small" icon={BiChevronRight} iconPosition="right" onClick={() => startProject(project.id)}>{actionLabel(project)}</Button></motion.article>)}</div> : <div className="projects-empty glass-panel">No projects match your search or filter selection.</div>}</section></motion.div></main>;
+
+  const [
+    searchTerm,
+    setSearchTerm
+  ] = useState('');
+
+
+  // ==================================================
+  // FILTERED PROJECTS
+  // ==================================================
+
+  const filteredProjects = useMemo(() => {
+
+    const normalizedSearch =
+      searchTerm
+        .trim()
+        .toLowerCase();
+
+
+    return projectCatalog.filter(
+      (project) => {
+
+        const matchesFilter =
+          activeFilter === 'All' ||
+          project.category === activeFilter ||
+          project.difficulty === activeFilter;
+
+
+        const searchableText =
+          [
+            project.title,
+            project.description,
+            project.category,
+            project.difficulty,
+            ...project.technologies
+          ]
+            .join(' ')
+            .toLowerCase();
+
+
+        const matchesSearch =
+          !normalizedSearch ||
+          searchableText.includes(
+            normalizedSearch
+          );
+
+
+        return (
+          matchesFilter &&
+          matchesSearch
+        );
+
+      }
+    );
+
+  }, [
+    activeFilter,
+    searchTerm
+  ]);
+
+
+  // ==================================================
+  // CONTINUE / START PROJECT
+  // ==================================================
+
+  const handleProjectAction = (
+    project
+  ) => {
+
+    navigate(
+      `/projects/${project.id}/workspace`
+    );
+
+  };
+
+
+  // ==================================================
+  // VIEW DETAILS
+  // ==================================================
+
+  const handleViewDetails = (
+    project
+  ) => {
+
+    navigate(
+      `/projects/${project.id}`
+    );
+
+  };
+
+
+  return (
+
+    <main className="projects-shell container">
+
+      <motion.section
+        initial={{
+          opacity: 0,
+          y: 16
+        }}
+        animate={{
+          opacity: 1,
+          y: 0
+        }}
+        transition={{
+          duration: 0.35
+        }}
+        className="projects-hero glass-panel"
+      >
+
+        <div className="projects-hero-content">
+
+          <span className="projects-eyebrow">
+            PROJECT-BASED LEARNING
+          </span>
+
+
+          <h1>
+            Build real-world projects
+          </h1>
+
+
+          <p>
+            Apply your learning through practical projects
+            that turn core concepts into confident,
+            portfolio-ready skills.
+          </p>
+
+
+          <span className="projects-count">
+
+            {
+              `${projectCatalog.length} guided projects available`
+            }
+
+          </span>
+
+        </div>
+
+
+        {/* SEARCH */}
+
+        <div className="projects-search">
+
+          <BiSearch />
+
+          <input
+            type="search"
+            placeholder="Search projects"
+            value={searchTerm}
+            onChange={(event) =>
+              setSearchTerm(
+                event.target.value
+              )
+            }
+            aria-label="Search projects"
+          />
+
+        </div>
+
+      </motion.section>
+
+
+      {/* ==============================================
+          FILTERS
+      ============================================== */}
+
+      <section
+        className="projects-filters"
+        aria-label="Project filters"
+      >
+
+        {
+          filters.map(
+            (filter) => (
+
+              <button
+                key={filter}
+                type="button"
+                className={
+                  activeFilter === filter
+                    ? 'project-filter active'
+                    : 'project-filter'
+                }
+                onClick={() =>
+                  setActiveFilter(filter)
+                }
+              >
+                {filter}
+              </button>
+
+            )
+          )
+        }
+
+      </section>
+
+
+      {/* ==============================================
+          PROJECT LIST
+      ============================================== */}
+
+      <section
+        className="projects-list"
+        aria-label="Available projects"
+      >
+
+        {
+          filteredProjects.length === 0 ? (
+
+            <div className="projects-empty glass-panel">
+
+              <BiCodeAlt />
+
+              <h2>
+                No projects found
+              </h2>
+
+              <p>
+                Try changing your search or filters.
+              </p>
+
+            </div>
+
+          ) : (
+
+            filteredProjects.map(
+              (
+                project,
+                index
+              ) => (
+
+                <motion.article
+                  key={project.id}
+                  initial={{
+                    opacity: 0,
+                    y: 18
+                  }}
+                  animate={{
+                    opacity: 1,
+                    y: 0
+                  }}
+                  transition={{
+                    duration: 0.28,
+                    delay:
+                      Math.min(
+                        index * 0.04,
+                        0.25
+                      )
+                  }}
+                  className={
+                    `project-card glass-panel ${
+                      project.featured
+                        ? 'featured'
+                        : ''
+                    }`
+                  }
+                >
+
+
+                  {/* PROJECT VISUAL */}
+
+                  <div
+                    className={
+                      `project-visual project-visual-${
+                        project.accent
+                      }`
+                    }
+                  >
+
+                    <span className="project-brief-label">
+                      PROJECT BRIEF
+                    </span>
+
+
+                    <BiCodeAlt />
+
+                  </div>
+
+
+                  {/* PROJECT CONTENT */}
+
+                  <div className="project-content">
+
+
+                    {/* META */}
+
+                    <div className="project-meta">
+
+                      <span className="project-pill">
+                        {project.category}
+                      </span>
+
+
+                      <span className="project-pill">
+                        {project.difficulty}
+                      </span>
+
+
+                      <span className="project-pill project-duration">
+
+                        <BiTimeFive />
+
+                        {`${project.estimatedHours} hours`}
+
+                      </span>
+
+                    </div>
+
+
+                    {/* TITLE */}
+
+                    <h2>
+                      {project.title}
+                    </h2>
+
+
+                    {/* DESCRIPTION */}
+
+                    <p className="project-description">
+                      {project.description}
+                    </p>
+
+
+                    {/* TECHNOLOGIES */}
+
+                    <div className="project-technologies">
+
+                      {
+                        project.technologies.map(
+                          (technology) => (
+
+                            <span
+                              key={technology}
+                              className="technology-pill"
+                            >
+                              {technology}
+                            </span>
+
+                          )
+                        )
+                      }
+
+                    </div>
+
+
+                    {/* STATUS */}
+
+                    <div className="project-progress-header">
+
+                      <span>
+                        {
+                          getProjectStatus(
+                            project
+                          )
+                        }
+                      </span>
+
+
+                      <strong>
+                        {
+                          project.status ===
+                          'NOT_STARTED'
+                            ? '0% complete'
+                            : `${project.progressPercentage}% complete`
+                        }
+                      </strong>
+
+                    </div>
+
+
+                    {/* PROGRESS BAR */}
+
+                    <div
+                      className="project-progress-bar"
+                      aria-label={
+                        `${project.progressPercentage}% complete`
+                      }
+                    >
+
+                      <motion.span
+                        initial={{
+                          width: 0
+                        }}
+                        animate={{
+                          width:
+                            `${project.progressPercentage}%`
+                        }}
+                        transition={{
+                          duration: 0.55
+                        }}
+                      />
+
+                    </div>
+
+
+                    {/* ACTIONS */}
+
+                    <div className="project-actions">
+
+                      <Button
+                        variant="primary"
+                        icon={BiBookOpen}
+                        onClick={() =>
+                          handleProjectAction(
+                            project
+                          )
+                        }
+                      >
+                        {
+                          getActionLabel(
+                            project
+                          )
+                        }
+                      </Button>
+
+
+                      <Button
+                        variant="secondary"
+                        icon={BiChevronRight}
+                        iconPosition="right"
+                        onClick={() =>
+                          handleViewDetails(
+                            project
+                          )
+                        }
+                      >
+                        View Details
+                      </Button>
+
+                    </div>
+
+                  </div>
+
+                </motion.article>
+
+              )
+            )
+
+          )
+        }
+
+      </section>
+
+    </main>
+
+  );
+
 };
+
 
 export default Projects;
