@@ -124,10 +124,22 @@ model Project {
   userId      String   @db.ObjectId
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   title       String
-  files       Json     // JSON representation of workspace files { "index.html": "...", "style.css": "...", "script.js": "..." }
+  files       Json?    // JSON representation of workspace files { "index.html": "...", "style.css": "...", "script.js": "..." }
   livePreview String?  // Optional output field
+
+  // Guided catalog project checklist progress. The milestone catalog itself
+  // (client/src/data/projects.js) stays the source of truth for content;
+  // these fields only persist which milestones a user has completed.
+  projectSlug         String?  // catalog project id, e.g. "ai-study-assistant"
+  status              String   @default("NOT_STARTED") // NOT_STARTED, IN_PROGRESS, COMPLETED
+  completedMilestones Json     @default("[]")
+  currentMilestoneId  String?
+  progressPercentage  Int      @default(0)
+
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+
+  @@index([userId, projectSlug])
 }
 
 model ChatSession {

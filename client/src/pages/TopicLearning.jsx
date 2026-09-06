@@ -78,14 +78,13 @@ const getCourseSlugFromData = ({
   // Match using course name
   if (courseName) {
 
+    const normalizedCourseName =
+      courseName?.toLowerCase().trim();
+
     const courseByName = courses.find(
       (course) =>
-        course.title
-          ?.toLowerCase()
-          .trim() ===
-        courseName
-          ?.toLowerCase()
-          .trim()
+        course.title?.toLowerCase().trim() === normalizedCourseName ||
+        course.dbTitle?.toLowerCase().trim() === normalizedCourseName
     );
 
     if (courseByName) {

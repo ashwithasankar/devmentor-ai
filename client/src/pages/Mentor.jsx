@@ -11,6 +11,7 @@ import {
 } from 'react-icons/bi';
 import { motion, AnimatePresence } from 'framer-motion';
 import Button from '../components/Button';
+import api from '../services/api';
 import './Mentor.css';
 
 const Mentor = () => {
@@ -49,9 +50,6 @@ const Mentor = () => {
   const chatEndRef = useRef(null);
   const inputRef = useRef(null);
 
-  const API_URL =
-    import.meta.env.VITE_API_URL || 'http://localhost:5001/api';
-
   // Auto-scroll messages
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({
@@ -83,15 +81,6 @@ const Mentor = () => {
     }
   }, [topicName]);
 
-  const getAuthToken = () => {
-    return (
-      localStorage.getItem('token') ||
-      localStorage.getItem('authToken') ||
-      localStorage.getItem('accessToken') ||
-      ''
-    );
-  };
-
   const handleSend = async (e) => {
     e.preventDefault();
 
@@ -113,50 +102,28 @@ const Mentor = () => {
     setIsLoading(true);
 
     try {
-      const token = getAuthToken();
+      const response = await api.post('/mentor/chat', {
+        message: userPrompt,
 
-      const response = await fetch(`${API_URL}/mentor/chat`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token
-            ? {
-                Authorization: `Bearer ${token}`,
-              }
-            : {}),
-        },
+        courseId,
+        courseName: courseName
+          ? decodeURIComponent(courseName)
+          : '',
 
-        body: JSON.stringify({
-          message: userPrompt,
+        topicId,
+        topicName: topicName
+          ? decodeURIComponent(topicName)
+          : '',
 
-          courseId,
-          courseName: courseName
-            ? decodeURIComponent(courseName)
-            : '',
+        language,
 
-          topicId,
-          topicName: topicName
-            ? decodeURIComponent(topicName)
-            : '',
-
-          language,
-
-          conversationHistory: updatedMessages.map((message) => ({
-            role: message.role,
-            content: message.content,
-          })),
-        }),
+        conversationHistory: updatedMessages.map((message) => ({
+          role: message.role,
+          content: message.content,
+        })),
       });
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          data.message ||
-            data.error ||
-            'AI Mentor could not process your request.'
-        );
-      }
+      const data = response.data;
 
       const aiResponse =
         data?.data?.response ||

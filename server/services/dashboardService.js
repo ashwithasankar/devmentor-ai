@@ -111,13 +111,18 @@ const buildActivities = async (userId) => {
       title: `Started course: ${enrollment.course.title}`,
       createdAt: enrollment.createdAt
     })),
-    ...topicProgresses.map((progress) => ({
-      type: progress.status === 'COMPLETED' ? 'LESSON_COMPLETED' : 'COURSE_STARTED',
-      title: progress.status === 'COMPLETED'
-        ? `Completed topic: ${progress.topic.name}`
-        : `Started topic: ${progress.topic.name}`,
-      createdAt: progress.updatedAt
-    })),
+    // Only topics the user actually engaged with (IN_PROGRESS/COMPLETED) are real
+    // activity. LOCKED/AVAILABLE rows are auto-created on enrollment and were
+    // never "started" by the user, so they must not show up as fake activity.
+    ...topicProgresses
+      .filter((progress) => progress.status === 'IN_PROGRESS' || progress.status === 'COMPLETED')
+      .map((progress) => ({
+        type: progress.status === 'COMPLETED' ? 'LESSON_COMPLETED' : 'COURSE_STARTED',
+        title: progress.status === 'COMPLETED'
+          ? `Completed topic: ${progress.topic.name}`
+          : `Started topic: ${progress.topic.name}`,
+        createdAt: progress.updatedAt
+      })),
     ...practiceAttempts.map((attempt) => ({
       type: attempt.passed ? 'CHALLENGE_COMPLETED' : 'PRACTICE_SUBMITTED',
       title: attempt.passed ? `Completed challenge: ${attempt.question.title}` : `Practice attempt: ${attempt.question.title}`,

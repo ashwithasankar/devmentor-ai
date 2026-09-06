@@ -4,7 +4,7 @@ const prisma = require('../config/db');
 const { AppError } = require('../middleware/errorMiddleware');
 
 const signToken = (id) => {
-  return jwt.sign({ id }, process.env.JWT_SECRET || 'fallback_secret', {
+  return jwt.sign({ id }, process.env.JWT_SECRET, {
     expiresIn: '7d'
   });
 };

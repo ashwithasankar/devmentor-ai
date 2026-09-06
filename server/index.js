@@ -9,11 +9,21 @@ const mentorRoutes = require('./routes/mentorRoutes');
 // Load environment variables
 dotenv.config();
 
+// Fail fast on missing required config instead of silently falling back
+// to an insecure default (e.g. a hardcoded JWT secret).
+const requiredEnvVars = ['JWT_SECRET', 'DATABASE_URL'];
+const missingEnvVars = requiredEnvVars.filter((key) => !process.env[key]);
+if (missingEnvVars.length) {
+  console.error(`[STARTUP ERROR] Missing required environment variable(s): ${missingEnvVars.join(', ')}`);
+  process.exit(1);
+}
+
 const authRoutes = require('./routes/authRoutes');
 const dashboardRoutes = require('./routes/dashboardRoutes');
 const courseRoutes = require('./routes/courseRoutes');
 const progressRoutes = require('./routes/progressRoutes');
 const practiceRoutes = require('./routes/practiceRoutes');
+const projectRoutes = require('./routes/projectRoutes');
 const { errorHandler, AppError } = require('./middleware/errorMiddleware');
 
 const app = express();
@@ -24,6 +34,7 @@ app.use(helmet());
 
 // 2. CORS configuration
 const allowedOrigins = [
+  process.env.CLIENT_URL || 'http://localhost:5173',
   'http://localhost:5173',
   'http://127.0.0.1:5173'
 ];
@@ -78,6 +89,7 @@ app.use('/api', dashboardRoutes);
 app.use('/api/courses', courseRoutes);
 app.use('/api/progress', progressRoutes);
 app.use('/api/practice', practiceRoutes);
+app.use('/api/projects', projectRoutes);
 app.use('/api/mentor', mentorRoutes);
 
 // 7. Handle Undefined Routes (404)

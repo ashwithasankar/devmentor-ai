@@ -25,12 +25,12 @@ import {
 } from 'react-icons/bi';
 
 import Button from '../components/Button';
+import Loading from '../components/Loading';
+import ErrorMessage from '../components/ErrorMessage';
+import api from '../services/api';
 
 import {
-  getProjectById,
-  getProjectProgressById,
-  startProject,
-  completeMilestone
+  getProjectById
 } from '../data/projects';
 
 import './ProjectWorkspace.css';
@@ -66,54 +66,95 @@ const ProjectWorkspace = () => {
   const [currentMilestoneId, setCurrentMilestoneId] =
     useState(null);
 
+  const [progressLoading, setProgressLoading] =
+    useState(true);
+
+  const [progressError, setProgressError] =
+    useState('');
+
+  const [isCompletingStep, setIsCompletingStep] =
+    useState(false);
+
+  const [stepError, setStepError] =
+    useState('');
+
 
   // ==================================================
   // LOAD PROJECT PROGRESS
+  //
+  // Progress is persisted per-user in the backend
+  // (Project model), not in localStorage, so it
+  // survives refresh, logout and login on any device.
   // ==================================================
 
-  const loadProjectProgress = useCallback(() => {
+  const loadProjectProgress = useCallback(async () => {
 
     if (!project) {
       return;
     }
 
-    let progress =
-  getProjectProgressById(project.id);
+    setProgressLoading(true);
+    setProgressError('');
+
+    try {
+
+      const response =
+        await api.get(`/projects/${project.id}/progress`);
+
+      let progress = response.data?.data || null;
 
 
-    // ================================================
-    // START PROJECT AUTOMATICALLY
-    //
-    // Workspace should always have an active project.
-    // ================================================
+      // ================================================
+      // START PROJECT AUTOMATICALLY
+      //
+      // Workspace should always have an active project.
+      // ================================================
 
-    if (
-      !progress ||
-      progress.status === 'NOT_STARTED'
-    ) {
+      if (
+        !progress ||
+        progress.status === 'NOT_STARTED'
+      ) {
 
-      progress =
-        startProject(project);
+        const startResponse =
+          await api.post(`/projects/${project.id}/start`, {
+            title: project.title,
+            firstMilestoneId: project.milestones?.[0]?.id || null
+          });
+
+        progress = startResponse.data?.data;
+
+      }
+
+
+      setProjectProgress(progress);
+
+
+      // ================================================
+      // CURRENT MILESTONE
+      // ================================================
+
+      const milestoneId =
+        progress.currentMilestoneId ||
+        project.milestones?.[0]?.id ||
+        null;
+
+
+      setCurrentMilestoneId(
+        milestoneId
+      );
+
+    } catch (error) {
+
+      setProgressError(
+        error?.message ||
+        'Unable to load your project progress. Please try again.'
+      );
+
+    } finally {
+
+      setProgressLoading(false);
 
     }
-
-
-    setProjectProgress(progress);
-
-
-    // ================================================
-    // CURRENT MILESTONE
-    // ================================================
-
-    const milestoneId =
-      progress.currentMilestoneId ||
-      project.milestones?.[0]?.id ||
-      null;
-
-
-    setCurrentMilestoneId(
-      milestoneId
-    );
 
   }, [project]);
 
@@ -128,6 +169,36 @@ const ProjectWorkspace = () => {
 
   }, [
     loadProjectProgress
+  ]);
+
+
+  // ==================================================
+  // CURRENT MILESTONE
+  //
+  // Must be declared before any conditional return so
+  // hook order stays identical across every render,
+  // including the !project / loading / error renders.
+  // ==================================================
+
+  const currentMilestone = useMemo(() => {
+
+    if (!project) {
+      return null;
+    }
+
+    return (
+      project.milestones?.find(
+        (milestone) =>
+          milestone.id ===
+          currentMilestoneId
+      ) ||
+      project.milestones?.[0] ||
+      null
+    );
+
+  }, [
+    project,
+    currentMilestoneId
   ]);
 
 
@@ -172,25 +243,35 @@ const ProjectWorkspace = () => {
 
 
   // ==================================================
-  // CURRENT MILESTONE
+  // PROGRESS LOADING / ERROR
   // ==================================================
 
-  const currentMilestone = useMemo(() => {
+  if (progressLoading) {
 
     return (
-      project.milestones?.find(
-        (milestone) =>
-          milestone.id ===
-          currentMilestoneId
-      ) ||
-      project.milestones?.[0] ||
-      null
+      <main className="project-workspace-shell container">
+        <section className="project-workspace-state glass-panel">
+          <Loading size="large" label="Loading your project progress..." />
+        </section>
+      </main>
     );
 
-  }, [
-    project,
-    currentMilestoneId
-  ]);
+  }
+
+  if (progressError) {
+
+    return (
+      <main className="project-workspace-shell container">
+        <section className="project-workspace-state glass-panel">
+          <ErrorMessage message={progressError} />
+          <Button variant="primary" icon={BiArrowBack} onClick={loadProjectProgress}>
+            Retry
+          </Button>
+        </section>
+      </main>
+    );
+
+  }
 
 
   // ==================================================
@@ -353,53 +434,79 @@ const ProjectWorkspace = () => {
   // COMPLETE STEP
   // ==================================================
 
-  const handleCompleteStep = () => {
+  const handleCompleteStep = async () => {
 
     if (
       !currentMilestone ||
-      projectCompleted
+      projectCompleted ||
+      isCompletingStep
     ) {
       return;
     }
 
+    setIsCompletingStep(true);
+    setStepError('');
 
-    const updatedProgress =
-      completeMilestone(
-        project,
-        currentMilestone.id
+    const totalMilestones = project.milestones.length;
+    const nextMilestone = project.milestones[currentMilestoneIndex + 1];
+
+    try {
+
+      const response =
+        await api.post(
+          `/projects/${project.id}/milestones/${currentMilestone.id}/complete`,
+          {
+            totalMilestones,
+            nextMilestoneId: nextMilestone?.id || null,
+            title: project.title
+          }
+        );
+
+      const updatedProgress = response.data?.data;
+
+      setProjectProgress(
+        updatedProgress
       );
 
 
-    setProjectProgress(
-      updatedProgress
-    );
+      // ================================================
+      // PROJECT FINISHED
+      // ================================================
+
+      if (
+        updatedProgress.status ===
+        'COMPLETED'
+      ) {
+
+        return;
+
+      }
 
 
-    // ================================================
-    // PROJECT FINISHED
-    // ================================================
+      // ================================================
+      // MOVE TO NEXT STEP
+      // ================================================
 
-    if (
-      updatedProgress.status ===
-      'COMPLETED'
-    ) {
-
-      return;
-
-    }
-
-
-    // ================================================
-    // MOVE TO NEXT STEP
-    // ================================================
-
-    if (
-      updatedProgress.currentMilestoneId
-    ) {
-
-      setCurrentMilestoneId(
+      if (
         updatedProgress.currentMilestoneId
+      ) {
+
+        setCurrentMilestoneId(
+          updatedProgress.currentMilestoneId
+        );
+
+      }
+
+    } catch (error) {
+
+      setStepError(
+        error?.message ||
+        'Unable to save your progress. Please try again.'
       );
+
+    } finally {
+
+      setIsCompletingStep(false);
 
     }
 
@@ -1057,13 +1164,21 @@ const ProjectWorkspace = () => {
 
           {/* STEP ACTIONS */}
 
+          {stepError && (
+            <ErrorMessage
+              message={stepError}
+              onClose={() => setStepError('')}
+            />
+          )}
+
           <section className="project-step-actions">
 
             <Button
               variant="secondary"
               icon={BiChevronLeft}
               disabled={
-                currentMilestoneIndex <= 0
+                currentMilestoneIndex <= 0 ||
+                isCompletingStep
               }
               onClick={
                 handlePreviousStep
@@ -1076,6 +1191,8 @@ const ProjectWorkspace = () => {
             <Button
               variant="primary"
               icon={BiCheckCircle}
+              isLoading={isCompletingStep}
+              disabled={isCompletingStep}
               onClick={
                 handleCompleteStep
               }

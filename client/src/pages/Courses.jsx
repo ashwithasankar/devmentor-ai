@@ -906,7 +906,7 @@ const Courses = () => {
             databaseCourses.find(
               (course) =>
                 course.title ===
-                selectedCourse.title
+                (selectedCourse.dbTitle || selectedCourse.title)
             );
 
           if (!databaseCourse) {
@@ -1110,7 +1110,7 @@ const Courses = () => {
     const databaseCourse =
       databaseCourses.find(
         (item) =>
-          item.title === course.title
+          item.title === (course.dbTitle || course.title)
       );
 
 

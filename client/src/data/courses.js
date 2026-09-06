@@ -1,9 +1,12 @@
-export const courseCategories = ['All', 'Frontend', 'Backend', 'Full Stack', 'AI / ML'];
+export const courseCategories = ['All', 'Frontend', 'Backend', 'Full Stack', 'AI / ML', 'Tools'];
 
 export const courses = [
   {
     id: 'javascript',
     title: 'JavaScript',
+    // Must match the Course.title seeded in server/prisma/seed.js exactly —
+    // Courses.jsx matches static catalog entries to database courses by title.
+    dbTitle: 'JavaScript Fundamentals',
     category: 'Frontend',
     difficulty: 'Beginner',
     lessons: 24,
@@ -105,6 +108,32 @@ export const courses = [
     description: 'Study model thinking, AI workflows, data fundamentals, and practical ML concept building.',
     accent: 'ai',
     summary: 'Develop a foundation in AI concepts to build smarter, data-aware experiences.'
+  },
+  {
+    id: 'html-css',
+    title: 'HTML & CSS',
+    dbTitle: 'HTML & CSS',
+    category: 'Frontend',
+    difficulty: 'Beginner',
+    lessons: 6,
+    challenges: 6,
+    progress: 0,
+    description: 'Master the fundamentals of web markup and styling: semantic HTML, the box model, Flexbox, Grid, and responsive design.',
+    accent: 'htmlcss',
+    summary: 'Build a solid foundation in the languages every web interface is built on.'
+  },
+  {
+    id: 'git-github',
+    title: 'Git & GitHub',
+    dbTitle: 'Git & GitHub',
+    category: 'Tools',
+    difficulty: 'Beginner',
+    lessons: 6,
+    challenges: 6,
+    progress: 0,
+    description: 'Learn practical version control: tracking changes, branching, merging, and collaborating with GitHub.',
+    accent: 'git',
+    summary: 'Master the version control workflow used on every professional development team.'
   }
 ];
 
