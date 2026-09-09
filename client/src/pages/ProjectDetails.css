@@ -891,3 +891,43 @@
   }
 
 }
+
+/* ==================================================
+   LIGHT THEME -- soft light-green wash for this section
+================================================== */
+
+:root[data-theme="light"] .project-details-shell {
+  background:
+    radial-gradient(
+      circle at 88% 0%,
+      rgba(74, 222, 128, 0.14),
+      transparent 55%
+    ),
+    hsl(140, 32%, 96.5%);
+}
+
+
+/* ==================================================
+   STATUS BADGE (shares the visual language of the
+   milestone status-* classes above, reused as a pill
+   on the project hero meta row)
+================================================== */
+
+.project-status-badge {
+  text-transform: capitalize;
+}
+
+.project-status-badge.status-not_started {
+  color: hsl(var(--muted));
+  background: rgba(148, 163, 184, 0.14);
+}
+
+
+/* ==================================================
+   FOCUS-VISIBLE (keyboard accessibility)
+================================================== */
+
+.project-details-breadcrumb button:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}

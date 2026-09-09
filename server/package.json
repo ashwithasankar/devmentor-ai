@@ -7,7 +7,7 @@
     "start": "node index.js",
     "dev": "nodemon index.js",
     "seed": "node prisma/seed.js",
-    "check": "node --check index.js && node --check controllers/courseController.js && node --check controllers/progressController.js && node --check controllers/practiceController.js && node --check services/courseService.js && node --check services/progressService.js && node --check services/practiceService.js"
+    "check": "node --check index.js && node --check controllers/courseController.js && node --check controllers/progressController.js && node --check controllers/practiceController.js && node --check controllers/projectController.js && node --check services/courseService.js && node --check services/progressService.js && node --check services/practiceService.js && node --check services/projectService.js && node --check routes/projectRoutes.js"
   },
   "dependencies": {
     "@google/genai": "latest",

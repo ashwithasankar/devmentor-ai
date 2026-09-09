@@ -730,3 +730,69 @@
   }
 
 }
+
+
+/* ==================================================
+   LIGHT THEME -- soft light-green wash for this section
+   (scoped to the Projects page only; the global light
+   theme in index.css is untouched)
+================================================== */
+
+:root[data-theme="light"] .projects-shell {
+  background:
+    radial-gradient(
+      circle at 12% 0%,
+      rgba(74, 222, 128, 0.14),
+      transparent 55%
+    ),
+    hsl(140, 32%, 96.5%);
+}
+
+:root[data-theme="light"] .project-filter {
+  border-color: rgba(15, 23, 42, 0.1);
+}
+
+:root[data-theme="light"] .project-filter.active {
+  border-color: rgba(34, 197, 94, 0.45);
+}
+
+
+/* ==================================================
+   STATUS BADGE (project card)
+================================================== */
+
+.project-status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: capitalize;
+}
+
+.project-status-badge.status-not_started {
+  color: hsl(var(--muted));
+  background: rgba(148, 163, 184, 0.14);
+}
+
+.project-status-badge.status-in_progress {
+  color: #67e8f9;
+  background: rgba(6, 182, 212, 0.14);
+}
+
+.project-status-badge.status-completed {
+  color: #86efac;
+  background: rgba(34, 197, 94, 0.14);
+}
+
+
+/* ==================================================
+   FOCUS-VISIBLE (keyboard accessibility)
+================================================== */
+
+.project-filter:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}

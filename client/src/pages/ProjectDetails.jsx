@@ -1,4 +1,9 @@
-import React, { useMemo } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState
+} from 'react';
 
 import {
   useNavigate,
@@ -21,10 +26,15 @@ import {
 } from 'react-icons/bi';
 
 import Button from '../components/Button';
+import Loading from '../components/Loading';
+import ErrorMessage from '../components/ErrorMessage';
 
 import {
-  projectCatalog
+  projectCatalog,
+  getMilestoneStatus
 } from '../data/projects';
+
+import { fetchProjectProgress } from '../services/projectApi';
 
 import './ProjectDetails.css';
 
@@ -43,7 +53,7 @@ const ProjectDetails = () => {
 
 
   // ==================================================
-  // PROJECT
+  // PROJECT (static catalog content)
   // ==================================================
 
   const project = useMemo(() => {
@@ -59,6 +69,42 @@ const ProjectDetails = () => {
   }, [
     projectId
   ]);
+
+
+  // ==================================================
+  // REAL PROJECT PROGRESS
+  // ==================================================
+
+  const [progress, setProgress] = useState(null);
+  const [progressLoading, setProgressLoading] = useState(true);
+  const [progressError, setProgressError] = useState('');
+
+  const loadProgress = useCallback(async () => {
+
+    if (!project) {
+      setProgressLoading(false);
+      return;
+    }
+
+    setProgressLoading(true);
+    setProgressError('');
+
+    try {
+      const data = await fetchProjectProgress(project.id);
+      setProgress(data);
+    } catch (error) {
+      setProgressError(
+        error?.message || 'Unable to load your project progress. Please try again.'
+      );
+    } finally {
+      setProgressLoading(false);
+    }
+
+  }, [project]);
+
+  useEffect(() => {
+    loadProgress();
+  }, [loadProgress]);
 
 
   // ==================================================
@@ -100,11 +146,40 @@ const ProjectDetails = () => {
 
 
   // ==================================================
-  // PROJECT STATUS
+  // LOADING / ERROR
+  // ==================================================
+
+  if (progressLoading) {
+    return (
+      <main className="project-details-shell container">
+        <section className="project-details-not-found glass-panel">
+          <Loading size="large" label="Loading project details..." />
+        </section>
+      </main>
+    );
+  }
+
+  if (progressError) {
+    return (
+      <main className="project-details-shell container">
+        <section className="project-details-not-found glass-panel">
+          <ErrorMessage message={progressError} />
+          <Button variant="primary" icon={BiArrowBack} onClick={loadProgress}>
+            Retry
+          </Button>
+        </section>
+      </main>
+    );
+  }
+
+
+  // ==================================================
+  // PROJECT STATUS (real, from the backend -- NOT_STARTED
+  // when the user has never opened this project's workspace)
   // ==================================================
 
   const projectStatus =
-    project.status ||
+    progress?.status ||
     'NOT_STARTED';
 
 
@@ -114,6 +189,10 @@ const ProjectDetails = () => {
 
   const isInProgress =
     projectStatus === 'IN_PROGRESS';
+
+
+  const progressPercentage =
+    progress?.progressPercentage ?? 0;
 
 
   // ==================================================
@@ -136,92 +215,6 @@ const ProjectDetails = () => {
 
     navigate(
       `/projects/${project.id}/workspace`
-    );
-
-  };
-
-
-  // ==================================================
-  // MILESTONE STATUS
-  // ==================================================
-
-  const getMilestoneStatus = (
-    milestone,
-    index
-  ) => {
-
-    if (
-      milestone.status
-    ) {
-      return milestone.status;
-    }
-
-
-    if (
-      isCompleted
-    ) {
-      return 'COMPLETED';
-    }
-
-
-    if (
-      isInProgress &&
-      index === 0
-    ) {
-      return 'IN_PROGRESS';
-    }
-
-
-    if (
-      !isInProgress &&
-      index === 0
-    ) {
-      return 'AVAILABLE';
-    }
-
-
-    return 'LOCKED';
-
-  };
-
-
-  // ==================================================
-  // STATUS ICON
-  // ==================================================
-
-  const renderMilestoneIcon = (
-    status
-  ) => {
-
-    if (
-      status === 'COMPLETED'
-    ) {
-      return (
-        <BiCheckCircle />
-      );
-    }
-
-
-    if (
-      status === 'LOCKED'
-    ) {
-      return (
-        <BiLockAlt />
-      );
-    }
-
-
-    if (
-      status === 'IN_PROGRESS'
-    ) {
-      return (
-        <BiPlayCircle />
-      );
-    }
-
-
-    return (
-      <BiChevronRight />
     );
 
   };
@@ -321,6 +314,13 @@ const ProjectDetails = () => {
 
               </span>
 
+
+              <span className={`project-detail-pill project-status-badge status-${projectStatus.toLowerCase()}`}>
+
+                {projectStatus.replace('_', ' ')}
+
+              </span>
+
             </div>
 
 
@@ -364,6 +364,25 @@ const ProjectDetails = () => {
               }
 
             </div>
+
+
+            {/* PROGRESS (only once the user has actually started) */}
+
+            {
+              progress && (
+
+                <div className="project-progress-bar" role="progressbar" aria-valuenow={progressPercentage} aria-valuemin={0} aria-valuemax={100} aria-label={`${progressPercentage}% complete`}>
+
+                  <motion.span
+                    initial={{ width: 0 }}
+                    animate={{ width: `${progressPercentage}%` }}
+                    transition={{ duration: 0.55 }}
+                  />
+
+                </div>
+
+              )
+            }
 
           </div>
 
@@ -559,8 +578,9 @@ const ProjectDetails = () => {
 
                   const status =
                     getMilestoneStatus(
+                      project,
                       milestone,
-                      index
+                      progress
                     );
 
 
@@ -661,9 +681,10 @@ const ProjectDetails = () => {
                         >
 
                           {
-                            renderMilestoneIcon(
-                              status
-                            )
+                            status === 'COMPLETED' ? <BiCheckCircle /> :
+                            status === 'LOCKED' ? <BiLockAlt /> :
+                            status === 'IN_PROGRESS' ? <BiPlayCircle /> :
+                            <BiChevronRight />
                           }
 
                         </span>

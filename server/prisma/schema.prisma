@@ -133,6 +133,10 @@ model Project {
   projectSlug         String?  // catalog project id, e.g. "ai-study-assistant"
   status              String   @default("NOT_STARTED") // NOT_STARTED, IN_PROGRESS, COMPLETED
   completedMilestones Json     @default("[]")
+  // Individual checklist ("requirements") items the user has checked off,
+  // keyed as "<milestoneId>::<itemIndex>". The catalog (client/src/data/projects.js)
+  // still owns the checklist text/order; this only persists which keys are checked.
+  completedChecklistItems Json @default("[]")
   currentMilestoneId  String?
   progressPercentage  Int      @default(0)
 

@@ -2,6 +2,7 @@ import React, {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState
 } from 'react';
 
@@ -21,17 +22,28 @@ import {
   BiChevronLeft,
   BiCodeAlt,
   BiFile,
+  BiLoaderAlt,
   BiLockAlt
 } from 'react-icons/bi';
 
 import Button from '../components/Button';
 import Loading from '../components/Loading';
 import ErrorMessage from '../components/ErrorMessage';
-import api from '../services/api';
 
 import {
-  getProjectById
+  getProjectById,
+  getMilestoneStatus,
+  getChecklistItemKey,
+  getMilestoneChecklistItemKeys,
+  getProjectTotalChecklistItems
 } from '../data/projects';
+
+import {
+  fetchProjectProgress,
+  startProjectProgress,
+  toggleChecklistItemProgress,
+  completeMilestoneProgress
+} from '../services/projectApi';
 
 import './ProjectWorkspace.css';
 
@@ -54,6 +66,10 @@ const ProjectWorkspace = () => {
   const project = useMemo(() => {
     return getProjectById(projectId);
   }, [projectId]);
+
+  const totalChecklistItems = useMemo(() => {
+    return getProjectTotalChecklistItems(project);
+  }, [project]);
 
 
   // ==================================================
@@ -78,6 +94,21 @@ const ProjectWorkspace = () => {
   const [stepError, setStepError] =
     useState('');
 
+  // Checklist item keys currently mid-save, so a rapid double-click can't
+  // fire a second request for the same item while the first is in flight.
+  const [pendingItemKeys, setPendingItemKeys] =
+    useState(() => new Set());
+
+  // Guards the load effect against setting state after the component has
+  // unmounted (e.g. the user navigates away while the request is in flight).
+  const isMountedRef = useRef(true);
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
 
   // ==================================================
   // LOAD PROJECT PROGRESS
@@ -98,10 +129,7 @@ const ProjectWorkspace = () => {
 
     try {
 
-      const response =
-        await api.get(`/projects/${project.id}/progress`);
-
-      let progress = response.data?.data || null;
+      let progress = await fetchProjectProgress(project.id);
 
 
       // ================================================
@@ -115,22 +143,23 @@ const ProjectWorkspace = () => {
         progress.status === 'NOT_STARTED'
       ) {
 
-        const startResponse =
-          await api.post(`/projects/${project.id}/start`, {
-            title: project.title,
-            firstMilestoneId: project.milestones?.[0]?.id || null
-          });
-
-        progress = startResponse.data?.data;
+        progress = await startProjectProgress(project.id, {
+          title: project.title,
+          firstMilestoneId: project.milestones?.[0]?.id || null
+        });
 
       }
 
+      if (!isMountedRef.current) {
+        return;
+      }
 
       setProjectProgress(progress);
 
 
       // ================================================
-      // CURRENT MILESTONE
+      // CURRENT MILESTONE -- restores the latest pending
+      // milestone, never restarts from the beginning.
       // ================================================
 
       const milestoneId =
@@ -145,14 +174,18 @@ const ProjectWorkspace = () => {
 
     } catch (error) {
 
-      setProgressError(
-        error?.message ||
-        'Unable to load your project progress. Please try again.'
-      );
+      if (isMountedRef.current) {
+        setProgressError(
+          error?.message ||
+          'Unable to load your project progress. Please try again.'
+        );
+      }
 
     } finally {
 
-      setProgressLoading(false);
+      if (isMountedRef.current) {
+        setProgressLoading(false);
+      }
 
     }
 
@@ -200,6 +233,95 @@ const ProjectWorkspace = () => {
     project,
     currentMilestoneId
   ]);
+
+
+  // ==================================================
+  // CHECKLIST ITEMS FOR THE CURRENT MILESTONE
+  // ==================================================
+
+  const completedChecklistItems = useMemo(() => {
+    return new Set(
+      Array.isArray(projectProgress?.completedChecklistItems)
+        ? projectProgress.completedChecklistItems
+        : []
+    );
+  }, [projectProgress]);
+
+  const currentMilestoneItemKeys = useMemo(() => {
+    return getMilestoneChecklistItemKeys(currentMilestone);
+  }, [currentMilestone]);
+
+  const currentMilestoneCheckedCount = useMemo(() => {
+    return currentMilestoneItemKeys.filter((key) => completedChecklistItems.has(key)).length;
+  }, [currentMilestoneItemKeys, completedChecklistItems]);
+
+  const allCurrentRequirementsChecked =
+    currentMilestoneItemKeys.length === 0 ||
+    currentMilestoneCheckedCount === currentMilestoneItemKeys.length;
+
+
+  // ==================================================
+  // TOGGLE A CHECKLIST ITEM
+  //
+  // Optimistic update with rollback on failure, saved to the backend so
+  // it survives a refresh or leaving and returning to this page.
+  // ==================================================
+
+  const handleToggleChecklistItem = async (itemKey, nextChecked) => {
+
+    if (pendingItemKeys.has(itemKey) || !totalChecklistItems) {
+      return;
+    }
+
+    const previousProgress = projectProgress;
+
+    // Optimistic update
+    setProjectProgress((current) => {
+      if (!current) return current;
+      const existing = Array.isArray(current.completedChecklistItems) ? current.completedChecklistItems : [];
+      const updated = nextChecked
+        ? Array.from(new Set([...existing, itemKey]))
+        : existing.filter((key) => key !== itemKey);
+      return { ...current, completedChecklistItems: updated };
+    });
+
+    setPendingItemKeys((current) => new Set(current).add(itemKey));
+    setStepError('');
+
+    try {
+      const updated = await toggleChecklistItemProgress(project.id, {
+        itemKey,
+        checked: nextChecked,
+        totalChecklistItems
+      });
+
+      if (isMountedRef.current) {
+        setProjectProgress(updated);
+      }
+    } catch (error) {
+
+      if (isMountedRef.current) {
+        // Roll back to the last known-good state on failure.
+        setProjectProgress(previousProgress);
+        setStepError(
+          error?.message ||
+          'Unable to save that checklist item. Please try again.'
+        );
+      }
+
+    } finally {
+
+      if (isMountedRef.current) {
+        setPendingItemKeys((current) => {
+          const next = new Set(current);
+          next.delete(itemKey);
+          return next;
+        });
+      }
+
+    }
+
+  };
 
 
   // ==================================================
@@ -293,79 +415,28 @@ const ProjectWorkspace = () => {
 
 
   // ==================================================
-  // MILESTONE STATUS
+  // MILESTONE STATUS / ACCESSIBILITY
   // ==================================================
 
-  const getMilestoneStatus = (
-    milestone
-  ) => {
+  const milestoneStatus = (milestone) =>
+    getMilestoneStatus(project, milestone, projectProgress);
 
-    if (
-      completedMilestones.includes(
-        milestone.id
-      )
-    ) {
-      return 'COMPLETED';
-    }
-
-
-    if (
-      milestone.id ===
-      projectProgress?.currentMilestoneId
-    ) {
-      return 'IN_PROGRESS';
-    }
-
-
-    const currentIndex =
-      project.milestones.findIndex(
-        (item) =>
-          item.id ===
-          projectProgress?.currentMilestoneId
-      );
-
-
-    const milestoneIndex =
-      project.milestones.findIndex(
-        (item) =>
-          item.id ===
-          milestone.id
-      );
-
-
-    if (
-      milestoneIndex <= currentIndex
-    ) {
-      return 'AVAILABLE';
-    }
-
-
-    return 'LOCKED';
-
-  };
-
-
-  // ==================================================
-  // CHECK IF MILESTONE ACCESSIBLE
-  // ==================================================
-
-  const isMilestoneAccessible = (
-    milestone
-  ) => {
-
-    const status =
-      getMilestoneStatus(
-        milestone
-      );
-
-
+  const isMilestoneAccessible = (milestone) => {
+    const status = milestoneStatus(milestone);
     return (
       status === 'AVAILABLE' ||
       status === 'IN_PROGRESS' ||
       status === 'COMPLETED'
     );
-
   };
+
+  // Checklist items can only be checked/unchecked for a milestone the user
+  // hasn't finished yet -- a completed milestone's checklist is shown
+  // read-only so it can't drift out of sync with completedMilestones.
+  const currentMilestoneEditable = (() => {
+    const status = milestoneStatus(currentMilestone);
+    return status === 'IN_PROGRESS' || status === 'AVAILABLE';
+  })();
 
 
   // ==================================================
@@ -432,6 +503,10 @@ const ProjectWorkspace = () => {
 
   // ==================================================
   // COMPLETE STEP
+  //
+  // Disabled client-side until every required checklist item for this
+  // milestone is checked; the backend enforces the same rule so the API
+  // can't be used to skip ahead.
   // ==================================================
 
   const handleCompleteStep = async () => {
@@ -439,7 +514,8 @@ const ProjectWorkspace = () => {
     if (
       !currentMilestone ||
       projectCompleted ||
-      isCompletingStep
+      isCompletingStep ||
+      !allCurrentRequirementsChecked
     ) {
       return;
     }
@@ -452,17 +528,20 @@ const ProjectWorkspace = () => {
 
     try {
 
-      const response =
-        await api.post(
-          `/projects/${project.id}/milestones/${currentMilestone.id}/complete`,
-          {
-            totalMilestones,
-            nextMilestoneId: nextMilestone?.id || null,
-            title: project.title
-          }
-        );
+      const updatedProgress = await completeMilestoneProgress(
+        project.id,
+        currentMilestone.id,
+        {
+          totalMilestones,
+          nextMilestoneId: nextMilestone?.id || null,
+          title: project.title,
+          requiredItemKeys: currentMilestoneItemKeys
+        }
+      );
 
-      const updatedProgress = response.data?.data;
+      if (!isMountedRef.current) {
+        return;
+      }
 
       setProjectProgress(
         updatedProgress
@@ -499,14 +578,18 @@ const ProjectWorkspace = () => {
 
     } catch (error) {
 
-      setStepError(
-        error?.message ||
-        'Unable to save your progress. Please try again.'
-      );
+      if (isMountedRef.current) {
+        setStepError(
+          error?.message ||
+          'Unable to save your progress. Please try again.'
+        );
+      }
 
     } finally {
 
-      setIsCompletingStep(false);
+      if (isMountedRef.current) {
+        setIsCompletingStep(false);
+      }
 
     }
 
@@ -748,7 +831,14 @@ const ProjectWorkspace = () => {
           </div>
 
 
-          <div className="project-workspace-progress-bar">
+          <div
+            className="project-workspace-progress-bar"
+            role="progressbar"
+            aria-valuenow={progressPercentage}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label={`${progressPercentage}% of project complete`}
+          >
 
             <motion.span
               initial={{
@@ -803,7 +893,7 @@ const ProjectWorkspace = () => {
                 (milestone) => {
 
                   const status =
-                    getMilestoneStatus(
+                    milestoneStatus(
                       milestone
                     );
 
@@ -820,6 +910,7 @@ const ProjectWorkspace = () => {
                         milestone.id
                       }
                       type="button"
+                      aria-current={active ? 'step' : undefined}
                       disabled={
                         !isMilestoneAccessible(
                           milestone
@@ -1059,48 +1150,87 @@ const ProjectWorkspace = () => {
           </section>
 
 
-          {/* REQUIREMENTS */}
+          {/* REQUIREMENTS / CHECKLIST */}
 
           <section className="project-requirements-card glass-panel">
 
-            <span className="project-section-label">
-              REQUIREMENTS
-            </span>
+            <div className="project-checklist-heading">
+
+              <span className="project-section-label">
+                REQUIREMENTS CHECKLIST
+              </span>
+
+              <span className="project-checklist-count">
+                {currentMilestoneCheckedCount} / {currentMilestoneItemKeys.length} checked
+              </span>
+
+            </div>
 
 
-            <ul>
+            <ul className="project-checklist">
 
               {
                 currentMilestone?.requirements?.map(
                   (
                     requirement,
                     index
-                  ) => (
+                  ) => {
 
-                    <li
-                      key={
-                        `${requirement}-${index}`
-                      }
-                    >
+                    const itemKey = getChecklistItemKey(currentMilestone.id, index);
+                    const checked = completedChecklistItems.has(itemKey);
+                    const saving = pendingItemKeys.has(itemKey);
+                    const inputId = `checklist-${currentMilestone.id}-${index}`;
+                    const disabled = saving || !currentMilestoneEditable;
 
-                      <span className="project-requirement-box">
+                    return (
 
-                        <BiCheck />
+                      <li
+                        key={itemKey}
+                        className={checked ? 'checked' : ''}
+                      >
 
-                      </span>
+                        <input
+                          type="checkbox"
+                          id={inputId}
+                          checked={checked}
+                          disabled={disabled}
+                          onChange={(event) =>
+                            handleToggleChecklistItem(itemKey, event.target.checked)
+                          }
+                        />
 
+                        <label htmlFor={inputId}>
+                          {requirement}
+                        </label>
 
-                      <span>
-                        {requirement}
-                      </span>
+                        {
+                          saving && (
+                            <BiLoaderAlt className="project-checklist-saving" aria-label="Saving" />
+                          )
+                        }
 
-                    </li>
+                      </li>
 
-                  )
+                    );
+
+                  }
                 )
               }
 
             </ul>
+
+
+            {
+              !currentMilestoneEditable && currentMilestone && (
+                <p className="project-checklist-readonly-note">
+                  {
+                    milestoneStatus(currentMilestone) === 'COMPLETED'
+                      ? 'This milestone is already completed -- its checklist is read-only.'
+                      : 'Complete the earlier milestones to unlock this checklist.'
+                  }
+                </p>
+              )
+            }
 
           </section>
 
@@ -1192,7 +1322,16 @@ const ProjectWorkspace = () => {
               variant="primary"
               icon={BiCheckCircle}
               isLoading={isCompletingStep}
-              disabled={isCompletingStep}
+              disabled={
+                isCompletingStep ||
+                !allCurrentRequirementsChecked ||
+                !currentMilestoneEditable
+              }
+              title={
+                !allCurrentRequirementsChecked
+                  ? 'Check every requirement above before completing this milestone'
+                  : undefined
+              }
               onClick={
                 handleCompleteStep
               }

@@ -1,6 +1,8 @@
 import React, {
+  useEffect,
   useMemo,
-  useState
+  useState,
+  useCallback
 } from 'react';
 
 import {
@@ -20,7 +22,10 @@ import {
 } from 'react-router-dom';
 
 import Button from '../components/Button';
+import Loading from '../components/Loading';
+import ErrorMessage from '../components/ErrorMessage';
 import { projectCatalog } from '../data/projects';
+import { fetchAllProjectProgress } from '../services/projectApi';
 
 import './Projects.css';
 
@@ -82,6 +87,65 @@ const Projects = () => {
 
 
   // ==================================================
+  // REAL PROJECT PROGRESS
+  //
+  // The catalog (data/projects.js) only holds static content -- title,
+  // description, milestones. Per-user status/progress comes from the
+  // backend (Project rows) so this list always reflects what the signed-in
+  // user has actually done, never a fixed placeholder value.
+  // ==================================================
+
+  const [progressBySlug, setProgressBySlug] = useState(null);
+  const [progressLoading, setProgressLoading] = useState(true);
+  const [progressError, setProgressError] = useState('');
+
+  const loadProgress = useCallback(async () => {
+    setProgressLoading(true);
+    setProgressError('');
+
+    try {
+      const rows = await fetchAllProjectProgress();
+      const bySlug = {};
+      rows.forEach((row) => {
+        if (row.projectSlug) {
+          bySlug[row.projectSlug] = row;
+        }
+      });
+      setProgressBySlug(bySlug);
+    } catch (error) {
+      setProgressError(
+        error?.message || 'Unable to load your project progress. Please try again.'
+      );
+    } finally {
+      setProgressLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadProgress();
+  }, [loadProgress]);
+
+
+  // ==================================================
+  // CATALOG + REAL PROGRESS, MERGED
+  // ==================================================
+
+  const projectsWithProgress = useMemo(() => {
+
+    return projectCatalog.map((project) => {
+      const progress = progressBySlug?.[project.id];
+
+      return {
+        ...project,
+        status: progress?.status || 'NOT_STARTED',
+        progressPercentage: progress?.progressPercentage ?? 0
+      };
+    });
+
+  }, [progressBySlug]);
+
+
+  // ==================================================
   // FILTERED PROJECTS
   // ==================================================
 
@@ -93,7 +157,7 @@ const Projects = () => {
         .toLowerCase();
 
 
-    return projectCatalog.filter(
+    return projectsWithProgress.filter(
       (project) => {
 
         const matchesFilter =
@@ -130,6 +194,7 @@ const Projects = () => {
     );
 
   }, [
+    projectsWithProgress,
     activeFilter,
     searchTerm
   ]);
@@ -137,6 +202,10 @@ const Projects = () => {
 
   // ==================================================
   // CONTINUE / START PROJECT
+  //
+  // The workspace itself starts the project (creates the backend progress
+  // row) on first load if needed, so it's always safe to just navigate --
+  // this never restarts an in-progress or completed project.
   // ==================================================
 
   const handleProjectAction = (
@@ -276,247 +345,269 @@ const Projects = () => {
           PROJECT LIST
       ============================================== */}
 
-      <section
-        className="projects-list"
-        aria-label="Available projects"
-      >
+      {
+        progressLoading ? (
 
-        {
-          filteredProjects.length === 0 ? (
+          <section className="projects-state glass-panel">
+            <Loading size="large" label="Loading your projects..." />
+          </section>
 
-            <div className="projects-empty glass-panel">
+        ) : progressError ? (
 
-              <BiCodeAlt />
+          <section className="projects-state glass-panel">
+            <ErrorMessage message={progressError} />
+            <Button variant="primary" onClick={loadProgress}>
+              Retry
+            </Button>
+          </section>
 
-              <h2>
-                No projects found
-              </h2>
+        ) : (
 
-              <p>
-                Try changing your search or filters.
-              </p>
+          <section
+            className="projects-list"
+            aria-label="Available projects"
+          >
 
-            </div>
+            {
+              filteredProjects.length === 0 ? (
 
-          ) : (
+                <div className="projects-empty glass-panel">
 
-            filteredProjects.map(
-              (
-                project,
-                index
-              ) => (
+                  <BiCodeAlt />
 
-                <motion.article
-                  key={project.id}
-                  initial={{
-                    opacity: 0,
-                    y: 18
-                  }}
-                  animate={{
-                    opacity: 1,
-                    y: 0
-                  }}
-                  transition={{
-                    duration: 0.28,
-                    delay:
-                      Math.min(
-                        index * 0.04,
-                        0.25
-                      )
-                  }}
-                  className={
-                    `project-card glass-panel ${
-                      project.featured
-                        ? 'featured'
-                        : ''
-                    }`
-                  }
-                >
+                  <h2>
+                    No projects found
+                  </h2>
 
+                  <p>
+                    Try changing your search or filters.
+                  </p>
 
-                  {/* PROJECT VISUAL */}
+                </div>
 
-                  <div
-                    className={
-                      `project-visual project-visual-${
-                        project.accent
-                      }`
-                    }
-                  >
+              ) : (
 
-                    <span className="project-brief-label">
-                      PROJECT BRIEF
-                    </span>
+                filteredProjects.map(
+                  (
+                    project,
+                    index
+                  ) => (
 
-
-                    <BiCodeAlt />
-
-                  </div>
-
-
-                  {/* PROJECT CONTENT */}
-
-                  <div className="project-content">
-
-
-                    {/* META */}
-
-                    <div className="project-meta">
-
-                      <span className="project-pill">
-                        {project.category}
-                      </span>
-
-
-                      <span className="project-pill">
-                        {project.difficulty}
-                      </span>
-
-
-                      <span className="project-pill project-duration">
-
-                        <BiTimeFive />
-
-                        {`${project.estimatedHours} hours`}
-
-                      </span>
-
-                    </div>
-
-
-                    {/* TITLE */}
-
-                    <h2>
-                      {project.title}
-                    </h2>
-
-
-                    {/* DESCRIPTION */}
-
-                    <p className="project-description">
-                      {project.description}
-                    </p>
-
-
-                    {/* TECHNOLOGIES */}
-
-                    <div className="project-technologies">
-
-                      {
-                        project.technologies.map(
-                          (technology) => (
-
-                            <span
-                              key={technology}
-                              className="technology-pill"
-                            >
-                              {technology}
-                            </span>
-
+                    <motion.article
+                      key={project.id}
+                      initial={{
+                        opacity: 0,
+                        y: 18
+                      }}
+                      animate={{
+                        opacity: 1,
+                        y: 0
+                      }}
+                      transition={{
+                        duration: 0.28,
+                        delay:
+                          Math.min(
+                            index * 0.04,
+                            0.25
                           )
-                        )
-                      }
-
-                    </div>
-
-
-                    {/* STATUS */}
-
-                    <div className="project-progress-header">
-
-                      <span>
-                        {
-                          getProjectStatus(
-                            project
-                          )
-                        }
-                      </span>
-
-
-                      <strong>
-                        {
-                          project.status ===
-                          'NOT_STARTED'
-                            ? '0% complete'
-                            : `${project.progressPercentage}% complete`
-                        }
-                      </strong>
-
-                    </div>
-
-
-                    {/* PROGRESS BAR */}
-
-                    <div
-                      className="project-progress-bar"
-                      aria-label={
-                        `${project.progressPercentage}% complete`
+                      }}
+                      className={
+                        `project-card glass-panel ${
+                          project.featured
+                            ? 'featured'
+                            : ''
+                        }`
                       }
                     >
 
-                      <motion.span
-                        initial={{
-                          width: 0
-                        }}
-                        animate={{
-                          width:
-                            `${project.progressPercentage}%`
-                        }}
-                        transition={{
-                          duration: 0.55
-                        }}
-                      />
 
-                    </div>
+                      {/* PROJECT VISUAL */}
 
-
-                    {/* ACTIONS */}
-
-                    <div className="project-actions">
-
-                      <Button
-                        variant="primary"
-                        icon={BiBookOpen}
-                        onClick={() =>
-                          handleProjectAction(
-                            project
-                          )
+                      <div
+                        className={
+                          `project-visual project-visual-${
+                            project.accent
+                          }`
                         }
                       >
-                        {
-                          getActionLabel(
-                            project
-                          )
-                        }
-                      </Button>
+
+                        <span className="project-brief-label">
+                          PROJECT BRIEF
+                        </span>
 
 
-                      <Button
-                        variant="secondary"
-                        icon={BiChevronRight}
-                        iconPosition="right"
-                        onClick={() =>
-                          handleViewDetails(
-                            project
-                          )
-                        }
-                      >
-                        View Details
-                      </Button>
+                        <BiCodeAlt />
 
-                    </div>
+                      </div>
 
-                  </div>
 
-                </motion.article>
+                      {/* PROJECT CONTENT */}
+
+                      <div className="project-content">
+
+
+                        {/* META */}
+
+                        <div className="project-meta">
+
+                          <span className="project-pill">
+                            {project.category}
+                          </span>
+
+
+                          <span className="project-pill">
+                            {project.difficulty}
+                          </span>
+
+
+                          <span className="project-pill project-duration">
+
+                            <BiTimeFive />
+
+                            {`${project.estimatedHours} hours`}
+
+                          </span>
+
+                        </div>
+
+
+                        {/* TITLE */}
+
+                        <h2>
+                          {project.title}
+                        </h2>
+
+
+                        {/* DESCRIPTION */}
+
+                        <p className="project-description">
+                          {project.description}
+                        </p>
+
+
+                        {/* TECHNOLOGIES */}
+
+                        <div className="project-technologies">
+
+                          {
+                            project.technologies.map(
+                              (technology) => (
+
+                                <span
+                                  key={technology}
+                                  className="technology-pill"
+                                >
+                                  {technology}
+                                </span>
+
+                              )
+                            )
+                          }
+
+                        </div>
+
+
+                        {/* STATUS */}
+
+                        <div className="project-progress-header">
+
+                          <span className={`project-status-badge status-${project.status.toLowerCase()}`}>
+                            {
+                              getProjectStatus(
+                                project
+                              )
+                            }
+                          </span>
+
+
+                          <strong>
+                            {
+                              `${project.progressPercentage}% complete`
+                            }
+                          </strong>
+
+                        </div>
+
+
+                        {/* PROGRESS BAR */}
+
+                        <div
+                          className="project-progress-bar"
+                          role="progressbar"
+                          aria-valuenow={project.progressPercentage}
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                          aria-label={
+                            `${project.progressPercentage}% complete`
+                          }
+                        >
+
+                          <motion.span
+                            initial={{
+                              width: 0
+                            }}
+                            animate={{
+                              width:
+                                `${project.progressPercentage}%`
+                            }}
+                            transition={{
+                              duration: 0.55
+                            }}
+                          />
+
+                        </div>
+
+
+                        {/* ACTIONS */}
+
+                        <div className="project-actions">
+
+                          <Button
+                            variant="primary"
+                            icon={BiBookOpen}
+                            onClick={() =>
+                              handleProjectAction(
+                                project
+                              )
+                            }
+                          >
+                            {
+                              getActionLabel(
+                                project
+                              )
+                            }
+                          </Button>
+
+
+                          <Button
+                            variant="secondary"
+                            icon={BiChevronRight}
+                            iconPosition="right"
+                            onClick={() =>
+                              handleViewDetails(
+                                project
+                              )
+                            }
+                          >
+                            View Details
+                          </Button>
+
+                        </div>
+
+                      </div>
+
+                    </motion.article>
+
+                  )
+                )
 
               )
-            )
+            }
 
-          )
-        }
+          </section>
 
-      </section>
+        )
+      }
 
     </main>
 

@@ -51,9 +51,6 @@ export const projectCatalog = [
 
     estimatedHours: 18,
 
-    status: 'IN_PROGRESS',
-
-    progressPercentage: 40,
 
     featured: true,
 
@@ -365,9 +362,6 @@ export const projectCatalog = [
 
     estimatedHours: 8,
 
-    status: 'NOT_STARTED',
-
-    progressPercentage: 0,
 
     featured: false,
 
@@ -560,8 +554,7 @@ export const projectCatalog = [
     difficulty: 'Intermediate',
     technologies: ['Node.js', 'Express', 'MongoDB', 'JWT'],
     estimatedHours: 12,
-    status: 'NOT_STARTED',
-    progressPercentage: 0,
+
     featured: false,
     accent: 'backend',
 
@@ -691,8 +684,7 @@ export const projectCatalog = [
     difficulty: 'Advanced',
     technologies: ['React', 'Node.js', 'Express', 'MongoDB'],
     estimatedHours: 22,
-    status: 'NOT_STARTED',
-    progressPercentage: 0,
+
     featured: false,
     accent: 'fullstack',
 
@@ -816,8 +808,7 @@ export const projectCatalog = [
     difficulty: 'Intermediate',
     technologies: ['React', 'Node.js', 'Gemini API'],
     estimatedHours: 14,
-    status: 'NOT_STARTED',
-    progressPercentage: 0,
+
     featured: false,
     accent: 'ai',
 
@@ -936,8 +927,7 @@ export const projectCatalog = [
     difficulty: 'Intermediate',
     technologies: ['React', 'Charts', 'CSS'],
     estimatedHours: 15,
-    status: 'NOT_STARTED',
-    progressPercentage: 0,
+
     featured: false,
     accent: 'frontend',
 
@@ -1055,8 +1045,7 @@ export const projectCatalog = [
     difficulty: 'Intermediate',
     technologies: ['Node.js', 'Express', 'JWT', 'MongoDB'],
     estimatedHours: 10,
-    status: 'NOT_STARTED',
-    progressPercentage: 0,
+
     featured: false,
     accent: 'backend',
 
@@ -1174,8 +1163,7 @@ export const projectCatalog = [
     difficulty: 'Advanced',
     technologies: ['React', 'Node.js', 'Socket.io', 'MongoDB'],
     estimatedHours: 24,
-    status: 'NOT_STARTED',
-    progressPercentage: 0,
+
     featured: false,
     accent: 'fullstack',
 
@@ -1296,343 +1284,102 @@ export const getProjectById = (projectId) => {
 
 
 // ==================================================
-// PROJECT PROGRESS STORAGE
+// CHECKLIST ITEM HELPERS
+//
+// Real per-user progress (which milestones/checklist items are done) is
+// persisted server-side in the Project table -- see
+// server/services/projectService.js and services/projectApi.js. These
+// helpers only derive stable identifiers/counts from the static catalog
+// above, they never store or fabricate progress themselves.
 // ==================================================
 
-const STORAGE_KEY =
-  'devmentor-project-progress';
+// Stable key for one checklist ("requirements") entry under a milestone.
+// The catalog only gives each requirement as plain text, not an id, so the
+// key is derived from its position -- stable as long as entries aren't
+// reordered, which is true for a static, hand-authored catalog like this one.
+export const getChecklistItemKey = (milestoneId, index) =>
+  `${milestoneId}::${index}`;
 
 
-const isBrowser =
-  typeof window !== 'undefined';
-
-
-// ==================================================
-// GET ALL PROJECT PROGRESS
-// ==================================================
-
-export const getProjectProgress = () => {
-
-  if (!isBrowser) {
-    return {};
+// All checklist item keys for a single milestone, in order. Used both to
+// render checkboxes and, when completing a milestone, to tell the backend
+// exactly which keys are required so it can verify they're all checked.
+export const getMilestoneChecklistItemKeys = (milestone) => {
+  if (!milestone?.requirements?.length) {
+    return [];
   }
 
-
-  try {
-
-    const storedProgress =
-      localStorage.getItem(
-        STORAGE_KEY
-      );
-
-
-    if (!storedProgress) {
-      return {};
-    }
-
-
-    return JSON.parse(
-      storedProgress
-    );
-
-  } catch (error) {
-
-    console.error(
-      'Failed to load project progress:',
-      error
-    );
-
-    return {};
-  }
+  return milestone.requirements.map((_, index) =>
+    getChecklistItemKey(milestone.id, index)
+  );
 };
 
 
-// ==================================================
-// SAVE PROJECT PROGRESS
-// ==================================================
-
-export const saveProjectProgress = (
-  progressData
-) => {
-
-  if (!isBrowser) {
-    return;
+// Total checklist items across every milestone in a project -- the
+// denominator for "completed items / total items * 100".
+export const getProjectTotalChecklistItems = (project) => {
+  if (!project?.milestones?.length) {
+    return 0;
   }
 
-
-  try {
-
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify(progressData)
-    );
-
-  } catch (error) {
-
-    console.error(
-      'Failed to save project progress:',
-      error
-    );
-  }
-};
-
-
-// ==================================================
-// GET SINGLE PROJECT PROGRESS
-// ==================================================
-
-export const getProjectProgressById = (
-  projectId
-) => {
-
-  const allProgress =
-    getProjectProgress();
-
-
-  return (
-    allProgress[projectId] ||
-    null
+  return project.milestones.reduce(
+    (total, milestone) => total + (milestone.requirements?.length || 0),
+    0
   );
 };
 
 
 // ==================================================
-// START PROJECT
+// MILESTONE STATUS (derived from real backend progress)
+//
+// Pure function: given a project, a milestone, and the progress object
+// returned by the backend (completedMilestones/currentMilestoneId), work
+// out whether that milestone is completed, the active one, available to
+// start, or still locked behind an earlier one.
 // ==================================================
 
-export const startProject = (
-  project
-) => {
+export const getMilestoneStatus = (project, milestone, progress) => {
+  const completedMilestones = progress?.completedMilestones || [];
 
-  const existingProgress =
-    getProjectProgressById(
-      project.id
-    );
-
-
-  if (existingProgress) {
-    return existingProgress;
+  if (completedMilestones.includes(milestone.id)) {
+    return MILESTONE_STATUS.COMPLETED;
   }
 
+  const currentMilestoneId = progress?.currentMilestoneId;
 
-  const firstMilestone =
-    project.milestones?.[0];
+  if (milestone.id === currentMilestoneId) {
+    return MILESTONE_STATUS.IN_PROGRESS;
+  }
 
-
-  const newProgress = {
-    status:
-      PROJECT_STATUS.IN_PROGRESS,
-
-    completedMilestones: [],
-
-    currentMilestoneId:
-      firstMilestone?.id || null,
-
-    progressPercentage: 0
-  };
-
-
-  const allProgress =
-    getProjectProgress();
-
-
-  allProgress[project.id] =
-    newProgress;
-
-
-  saveProjectProgress(
-    allProgress
+  const milestoneIndex = project.milestones.findIndex(
+    (item) => item.id === milestone.id
   );
 
+  const completedCount = completedMilestones.length;
 
-  return newProgress;
+  // Next milestone after the completed ones is available; anything further
+  // out is still locked.
+  if (milestoneIndex === completedCount) {
+    return MILESTONE_STATUS.AVAILABLE;
+  }
+
+  return MILESTONE_STATUS.LOCKED;
 };
 
 
 // ==================================================
-// COMPLETE MILESTONE
+// CURRENT MILESTONE (derived from real backend progress)
 // ==================================================
 
-export const completeMilestone = (
-  project,
-  milestoneId
-) => {
-
-  const currentProgress =
-    getProjectProgressById(
-      project.id
-    ) ||
-    startProject(project);
-
-
-  const completedMilestones =
-    Array.from(
-      new Set([
-        ...currentProgress.completedMilestones,
-        milestoneId
-      ])
-    );
-
-
-  const totalMilestones =
-    project.milestones.length;
-
-
-  const completedCount =
-    completedMilestones.length;
-
-
-  const isProjectCompleted =
-    completedCount >=
-    totalMilestones;
-
-
-  const currentMilestoneIndex =
-    project.milestones.findIndex(
-      (milestone) =>
-        milestone.id === milestoneId
-    );
-
-
-  const nextMilestone =
-    project.milestones[
-      currentMilestoneIndex + 1
-    ];
-
-
-  const progressPercentage =
-    Math.round(
-      (
-        completedCount /
-        totalMilestones
-      ) * 100
-    );
-
-
-  const updatedProgress = {
-
-    status:
-      isProjectCompleted
-        ? PROJECT_STATUS.COMPLETED
-        : PROJECT_STATUS.IN_PROGRESS,
-
-
-    completedMilestones,
-
-
-    currentMilestoneId:
-      isProjectCompleted
-        ? milestoneId
-        : nextMilestone?.id ||
-          milestoneId,
-
-
-    progressPercentage
-  };
-
-
-  const allProgress =
-    getProjectProgress();
-
-
-  allProgress[project.id] =
-    updatedProgress;
-
-
-  saveProjectProgress(
-    allProgress
-  );
-
-
-  return updatedProgress;
-};
-
-
-// ==================================================
-// GET CURRENT MILESTONE
-// ==================================================
-
-export const getCurrentMilestone = (
-  project,
-  progress
-) => {
-
+export const getCurrentMilestone = (project, progress) => {
   if (!project?.milestones?.length) {
     return null;
   }
 
-
-  const milestoneId =
-    progress?.currentMilestoneId;
-
+  const milestoneId = progress?.currentMilestoneId;
 
   return (
-    project.milestones.find(
-      (milestone) =>
-        milestone.id === milestoneId
-    ) ||
+    project.milestones.find((milestone) => milestone.id === milestoneId) ||
     project.milestones[0]
   );
-};
-
-
-// ==================================================
-// GET MILESTONE STATUS
-// ==================================================
-
-export const getMilestoneStatus = (
-  project,
-  milestone,
-  progress
-) => {
-
-  const completedMilestones =
-    progress?.completedMilestones ||
-    [];
-
-
-  // Completed
-  if (
-    completedMilestones.includes(
-      milestone.id
-    )
-  ) {
-    return MILESTONE_STATUS.COMPLETED;
-  }
-
-
-  const currentMilestoneId =
-    progress?.currentMilestoneId;
-
-
-  // Current milestone
-  if (
-    milestone.id ===
-    currentMilestoneId
-  ) {
-    return MILESTONE_STATUS.IN_PROGRESS;
-  }
-
-
-  const milestoneIndex =
-    project.milestones.findIndex(
-      (item) =>
-        item.id === milestone.id
-    );
-
-
-  const completedCount =
-    completedMilestones.length;
-
-
-  // Next available milestone
-  if (
-    milestoneIndex ===
-    completedCount
-  ) {
-    return MILESTONE_STATUS.AVAILABLE;
-  }
-
-
-  return MILESTONE_STATUS.LOCKED;
 };

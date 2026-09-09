@@ -987,3 +987,132 @@
   }
 
 }
+
+/* ==================================================
+   LIGHT THEME -- soft light-green wash for this section
+================================================== */
+
+:root[data-theme="light"] .project-workspace-shell {
+  background:
+    radial-gradient(
+      circle at 50% 0%,
+      rgba(74, 222, 128, 0.14),
+      transparent 55%
+    ),
+    hsl(140, 32%, 96.5%);
+}
+
+
+/* ==================================================
+   CHECKLIST (interactive requirements)
+================================================== */
+
+.project-checklist-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.project-checklist-count {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: hsl(var(--muted));
+}
+
+.project-checklist {
+  display: grid;
+  gap: 4px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.project-checklist li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+
+  padding: 10px 8px;
+  border-radius: 10px;
+
+  transition: background var(--transition-fast);
+}
+
+.project-checklist li:hover {
+  background: rgba(148, 163, 184, 0.08);
+}
+
+.project-checklist li.checked label {
+  color: hsl(var(--muted));
+  text-decoration: line-through;
+  text-decoration-color: rgba(34, 197, 94, 0.5);
+}
+
+.project-checklist input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  margin-top: 1px;
+
+  accent-color: #22c55e;
+  cursor: pointer;
+}
+
+.project-checklist input[type='checkbox']:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.project-checklist input[type='checkbox']:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+.project-checklist label {
+  flex: 1;
+  color: hsl(var(--card-foreground));
+  line-height: 1.6;
+  cursor: pointer;
+}
+
+.project-checklist input[type='checkbox']:disabled + label {
+  cursor: not-allowed;
+}
+
+.project-checklist-saving {
+  flex: 0 0 auto;
+  margin-top: 3px;
+  color: hsl(var(--muted));
+  animation: checklistSpin 0.8s linear infinite;
+}
+
+@keyframes checklistSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.project-checklist-readonly-note {
+  margin-top: 12px;
+  font-size: 0.8rem;
+  color: hsl(var(--muted));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .project-checklist-saving {
+    animation: none;
+  }
+}
+
+
+/* ==================================================
+   FOCUS-VISIBLE (keyboard accessibility)
+================================================== */
+
+.project-milestone-item:focus-visible,
+.project-workspace-breadcrumb button:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: -2px;
+}
