@@ -969,7 +969,7 @@ const Courses = () => {
           } catch (error) {
 
             const status =
-              error?.response?.status;
+              error?.status;
 
             if (
               status !== 403 &&
@@ -977,7 +977,7 @@ const Courses = () => {
             ) {
 
               setEnrollError(
-                error?.response?.data
+                error?.data
                   ?.message ||
                 'Unable to load your roadmap.'
               );
@@ -991,7 +991,7 @@ const Courses = () => {
         } catch (error) {
 
           setEnrollError(
-            error?.response?.data
+            error?.data
               ?.message ||
             'Unable to load course data.'
           );
@@ -1085,7 +1085,7 @@ const Courses = () => {
     } catch (error) {
 
       setEnrollError(
-        error?.response?.data?.message ||
+        error?.data?.message ||
         error?.message ||
         'Unable to enroll in this course.'
       );
@@ -1167,7 +1167,7 @@ const Courses = () => {
     } catch (error) {
 
       const status =
-        error?.response?.status;
+        error?.status;
 
       if (
         status === 403 ||
