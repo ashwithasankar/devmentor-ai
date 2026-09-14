@@ -110,6 +110,23 @@
   gap: 16px;
 }
 
+/* ==================================================
+   NAVBAR RIGHT SIDE (theme toggle + auth/hamburger)
+   This must stay unscoped (not inside a media query)
+   so the theme toggle and the control next to it
+   (auth section on desktop, hamburger on mobile) are
+   always laid out in a single horizontal row instead
+   of stacking vertically.
+================================================== */
+
+.navbar-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  flex-wrap: nowrap;
+}
+
 .nav-profile-link {
   display: flex;
   align-items: center;
@@ -234,10 +251,16 @@
 
   .navbar {
     align-items: flex-start;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
   }
 
   .navbar-container {
     height: 70px;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
   }
 .theme-toggle {
   width: 38px;
@@ -268,6 +291,8 @@
     left: 0;
     right: 0;
     width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
     border-bottom: 1px solid hsl(var(--border) / 0.6);
     background:
       linear-gradient(
@@ -436,6 +461,21 @@
   }
 
 }
+
+/* ==================================================
+   DESKTOP-ONLY OVERRIDES (>= 769px)
+   These were previously unscoped and, due to appearing
+   after the mobile @media block above, won the CSS
+   cascade at ALL widths (including mobile) by source
+   order — forcing the desktop nav links/auth section
+   back on and hiding the hamburger button on mobile,
+   which caused the horizontal overflow. Scoping them
+   to desktop preserves the current desktop appearance
+   exactly while letting the mobile rules above apply
+   uncontested below 769px.
+================================================== */
+@media (min-width: 769px) {
+
 /* ==================================================
    NAVBAR RIGHT SIDE
 ================================================== */
@@ -454,15 +494,6 @@
   align-items: center;
   gap: 8px;
   margin-left: auto;
-}
-
-/* Right side */
-.navbar-right {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 12px;
-  flex-wrap: nowrap;
 }
 
 /* Theme button */
@@ -583,3 +614,5 @@
 
   cursor: pointer;
 }
+
+} /* end @media (min-width: 769px) desktop-only overrides */

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 
 import {
   Link,
@@ -6,7 +6,7 @@ import {
   useLocation
 } from 'react-router-dom';
 
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
@@ -39,6 +39,46 @@ const Navbar = () => {
 
   const [mobileMenuOpen, setMobileMenuOpen] =
     useState(false);
+
+  const navRef = useRef(null);
+
+  const shouldReduceMotion = useReducedMotion();
+
+
+  // ==================================================
+  // CLOSE MOBILE MENU ON OUTSIDE CLICK / ESCAPE
+  // ==================================================
+
+  useEffect(() => {
+
+    if (!mobileMenuOpen) {
+      return;
+    }
+
+    const handleClickOutside = (event) => {
+      if (
+        navRef.current &&
+        !navRef.current.contains(event.target)
+      ) {
+        setMobileMenuOpen(false);
+      }
+    };
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setMobileMenuOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+
+  }, [mobileMenuOpen]);
 
 
   // ==================================================
@@ -87,7 +127,7 @@ const Navbar = () => {
 
   return (
 
-    <nav className="navbar glass-panel">
+    <nav className="navbar glass-panel" ref={navRef}>
 
       <div className="navbar-container container">
 
@@ -330,7 +370,7 @@ const Navbar = () => {
 
             initial={{
               opacity: 0,
-              y: -12
+              y: shouldReduceMotion ? 0 : -12
             }}
 
             animate={{
@@ -340,11 +380,11 @@ const Navbar = () => {
 
             exit={{
               opacity: 0,
-              y: -12
+              y: shouldReduceMotion ? 0 : -12
             }}
 
             transition={{
-              duration: 0.2,
+              duration: shouldReduceMotion ? 0 : 0.2,
               ease: 'easeOut'
             }}
 
